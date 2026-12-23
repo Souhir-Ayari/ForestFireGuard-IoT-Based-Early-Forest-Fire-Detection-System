@@ -14,10 +14,11 @@ TEMP_HIGH = 50
 TEMP_MEDIUM = 35
 HUMIDITY_LOW = 30
 HUMIDITY_VERY_LOW = 20
+WIND_STRONG = 30  # km/h : au-delà, le feu se propage plus vite
 
 
 def evaluate_rules(
-    temperature: float, humidity: float, smoke: float, flame: bool = False
+    temperature: float, humidity: float, smoke: float, flame: bool = False, wind: float = 0
 ) -> tuple[int, list[str]]:
     """Règles simples et explicables. Retourne (niveau, raisons)."""
     reasons: list[str] = []
@@ -43,6 +44,11 @@ def evaluate_rules(
     elif temperature >= TEMP_HIGH:
         level = max(level, 1)
         reasons.append(f"température très élevée ({temperature:.1f} °C)")
+
+    # Un vent fort aggrave une situation déjà suspecte : le feu se propagerait vite
+    if level == 1 and wind >= WIND_STRONG:
+        level = 2
+        reasons.append(f"vent fort : propagation rapide ({wind:.0f} km/h)")
 
     return level, reasons
 
@@ -72,9 +78,11 @@ class RiskModel:
 risk_model = RiskModel()
 
 
-def evaluate(temperature: float, humidity: float, smoke: float, flame: bool = False) -> dict:
+def evaluate(
+    temperature: float, humidity: float, smoke: float, flame: bool = False, wind: float = 0
+) -> dict:
     """Combine règles et IA : on garde le niveau le plus prudent (le plus élevé)."""
-    rule_level, reasons = evaluate_rules(temperature, humidity, smoke, flame)
+    rule_level, reasons = evaluate_rules(temperature, humidity, smoke, flame, wind)
     ml_level = risk_model.predict(temperature, humidity, smoke)
 
     if ml_level is None:

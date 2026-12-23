@@ -18,6 +18,25 @@ def test_rules_levels():
     assert evaluate_rules(52, 15, 10)[0] == 2
 
 
+def test_strong_wind_raises_moderate_risk_to_high():
+    assert evaluate_rules(38, 25, 10, wind=10)[0] == 1
+    level, reasons = evaluate_rules(38, 25, 10, wind=45)
+    assert level == 2
+    assert any("vent fort" in r for r in reasons)
+
+
+def test_strong_wind_alone_is_not_a_risk():
+    assert evaluate_rules(24, 60, 5, wind=80)[0] == 0
+
+
+def test_wind_is_stored_and_defaults_to_zero():
+    base = {"device_id": "wind-node", "temperature": 24, "humidity": 60, "smoke": 5}
+    assert client.post("/api/measurements", json=base).json()["wind"] == 0
+    r = client.post("/api/measurements", json={**base, "wind": 55})
+    assert r.json()["wind"] == 55
+    assert client.post("/api/measurements", json={**base, "wind": 150}).status_code == 422
+
+
 def test_flame_alone_gives_high_risk():
     level, reasons = evaluate_rules(22, 65, 0, flame=True)
     assert level == 2

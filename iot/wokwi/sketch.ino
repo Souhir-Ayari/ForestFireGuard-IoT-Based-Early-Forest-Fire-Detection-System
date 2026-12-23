@@ -2,7 +2,7 @@
  * ForestFireGuard — Nœud capteur ESP32 (simulation Wokwi)
  *
  * Capteurs : DHT22 (température / humidité) + MQ-2 (gaz / fumée) + capteur de flamme infrarouge
- *            (+ interrupteur pour simuler une flamme)
+ *            (+ interrupteur pour simuler une flamme) + anémomètre (potentiomètre, vent en km/h)
  * Actionneurs : LED verte / jaune / rouge + buzzer
  * Communication : MQTT (broker public) -> serveur FastAPI local
  *
@@ -37,6 +37,9 @@ const int FLAME_PIN  = 32;  // capteur de flamme : sortie numérique DOUT
 // Interrupteur « flamme » : dans Wokwi, le capteur de flamme n'a pas toujours de réglage
 // cliquable ; l'interrupteur à droite simule une flamme détectée.
 const int FLAME_SWITCH_PIN = 33;
+const int WIND_PIN   = 35;  // anémomètre simulé par un potentiomètre (ADC1)
+const float WIND_MAX_KMH = 100.0;
+const float WIND_STRONG_KMH = 30.0;  // identique à WIND_STRONG dans server/app/risk.py
 const int LED_GREEN  = 25;
 const int LED_YELLOW = 26;
 const int LED_RED    = 27;
@@ -58,9 +61,11 @@ int flameIdleLevel = 0;  // niveau de DOUT sans flamme (calibration)
 bool buzzerOn = false;
 
 // Règles de secours, identiques à celles du serveur (server/app/risk.py)
-int localRiskLevel(float t, float h, float smoke, bool flame) {
+int localRiskLevel(float t, float h, float smoke, bool flame, float wind) {
   if (flame || smoke >= 60 || (t >= 50 && h <= 20)) return 2;
-  if (smoke >= 30 || (t >= 35 && h <= 30) || t >= 50) return 1;
+  if (smoke >= 30 || (t >= 35 && h <= 30) || t >= 50) {
+    return wind >= WIND_STRONG_KMH ? 2 : 1;  // vent fort : propagation rapide
+  }
   return 0;
 }
 
@@ -162,6 +167,7 @@ void loop() {
   int gasRaw = analogRead(SMOKE_PIN);
   float smoke = readSmokePercent(gasRaw);
   bool flame = digitalRead(FLAME_PIN) != flameIdleLevel || digitalRead(FLAME_SWITCH_PIN) == HIGH;
+  float wind = analogRead(WIND_PIN) * WIND_MAX_KMH / 4095.0;  // 0-4095 -> 0-100 km/h
 
   JsonDocument doc;
   doc["device_id"]   = DEVICE_ID;
@@ -169,11 +175,12 @@ void loop() {
   doc["humidity"]    = round(th.humidity * 10) / 10.0;
   doc["smoke"]       = round(smoke * 10) / 10.0;
   doc["flame"]       = flame;
-  char buffer[160];
+  doc["wind"]        = round(wind * 10) / 10.0;
+  char buffer[200];
   serializeJson(doc, buffer);
   mqtt.publish(topicData, buffer);
   Serial.printf("Envoi -> %s  (gaz brut %d)\r\n", buffer, gasRaw);
 
   bool serverOk = serverLevel >= 0 && millis() - lastServerReply < SERVER_TIMEOUT_MS;
-  showLevel(serverOk ? serverLevel : localRiskLevel(th.temperature, th.humidity, smoke, flame));
+  showLevel(serverOk ? serverLevel : localRiskLevel(th.temperature, th.humidity, smoke, flame, wind));
 }

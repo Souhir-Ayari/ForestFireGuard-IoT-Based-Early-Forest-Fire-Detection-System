@@ -19,6 +19,7 @@ export default function MeasurementsChart({ measurements }) {
         <Line type="monotone" dataKey="temperature" name="Température (°C)" stroke="#e8590c" dot={false} strokeWidth={2} isAnimationActive={false} />
         <Line type="monotone" dataKey="humidity" name="Humidité (%)" stroke="#1c7ed6" dot={false} strokeWidth={2} isAnimationActive={false} />
         <Line type="monotone" dataKey="smoke" name="Fumée (%)" stroke="#868e96" dot={false} strokeWidth={2} isAnimationActive={false} />
+        <Line type="monotone" dataKey="wind" name="Vent (km/h)" stroke="#2f9e44" dot={false} strokeWidth={2} strokeDasharray="5 3" isAnimationActive={false} />
       </LineChart>
     </ResponsiveContainer>
   )

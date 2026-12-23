@@ -20,7 +20,9 @@ _lock = threading.Lock()
 def process_measurement(measurement: MeasurementIn) -> dict:
     data = measurement.model_dump()
     data["timestamp"] = datetime.now(timezone.utc).isoformat()
-    data["risk"] = evaluate(data["temperature"], data["humidity"], data["smoke"], data["flame"])
+    data["risk"] = evaluate(
+        data["temperature"], data["humidity"], data["smoke"], data["flame"], data["wind"]
+    )
     saved = storage.save_measurement(data)
 
     level = data["risk"]["level"]
@@ -40,6 +42,7 @@ def process_measurement(measurement: MeasurementIn) -> dict:
             "humidity": data["humidity"],
             "smoke": data["smoke"],
             "flame": data["flame"],
+            "wind": data["wind"],
         })
         log.warning("ALERTE %s sur %s : %s", data["risk"]["label"], measurement.device_id, reasons)
 

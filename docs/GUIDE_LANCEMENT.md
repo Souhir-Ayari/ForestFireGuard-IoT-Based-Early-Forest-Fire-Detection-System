@@ -48,7 +48,8 @@ et des alertes apparaissent.
    puis `Connexion MQTT... OK`, puis `Envoi -> {...}` toutes les 2 secondes.
 6. Les mesures apparaissent sur le dashboard (capteur `esp32-node-1`).
 7. Pour tester, cliquer pendant la simulation sur le **DHT22** (température, humidité),
-   sur le **capteur de gaz** (fumée), et cliquer sur l'**interrupteur « flamme »** pour simuler une flamme.
+   sur le **capteur de gaz** (fumée), cliquer sur l'**interrupteur « flamme »** pour simuler une flamme,
+   et tourner le **potentiomètre « anémomètre »** pour le vent.
 
 > Le serveur (étape 1) doit tourner, sinon les LEDs restent pilotées par les règles locales
 > de l'ESP32, et rien n'arrive sur le dashboard.

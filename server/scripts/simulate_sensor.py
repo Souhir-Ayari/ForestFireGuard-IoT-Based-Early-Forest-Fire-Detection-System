@@ -3,7 +3,7 @@
 Pratique pour tester le serveur et le dashboard, et pour la démonstration.
 
 Exemples (depuis server/) :
-  python scripts/simulate_sensor.py --scenario demo      # normal -> vigilance -> feu
+  python scripts/simulate_sensor.py --scenario demo      # normal -> vigilance -> vent fort -> feu
   python scripts/simulate_sensor.py --scenario normal --count 20
   python scripts/simulate_sensor.py --mode mqtt --scenario fire
 """
@@ -17,21 +17,23 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 SCENARIOS = {
-    # (température, humidité, fumée, flamme) cibles
-    "normal": (24, 60, 8, False),
-    "vigilance": (38, 25, 20, False),
-    "fire": (48, 15, 75, True),
+    # (température, humidité, fumée, flamme, vent en km/h) cibles
+    "normal": (24, 60, 8, False, 10),
+    "vigilance": (38, 25, 20, False, 12),
+    "wind": (38, 25, 20, False, 45),  # vigilance + vent fort -> risque élevé
+    "fire": (48, 15, 75, True, 20),
 }
 
 
 def reading(scenario: str, device_id: str) -> dict:
-    t, h, s, flame = SCENARIOS[scenario]
+    t, h, s, flame, w = SCENARIOS[scenario]
     return {
         "device_id": device_id,
         "temperature": round(t + random.uniform(-1.5, 1.5), 1),
         "humidity": round(min(100, max(0, h + random.uniform(-3, 3))), 1),
         "smoke": round(min(100, max(0, s + random.uniform(-3, 3))), 1),
         "flame": flame,
+        "wind": round(min(100, max(0, w + random.uniform(-4, 4))), 1),
     }
 
 
@@ -45,7 +47,7 @@ def main() -> None:
     parser.add_argument("--device", default="simulateur-1")
     args = parser.parse_args()
 
-    steps = ["normal", "vigilance", "fire"] if args.scenario == "demo" else [args.scenario]
+    steps = ["normal", "vigilance", "wind", "fire"] if args.scenario == "demo" else [args.scenario]
 
     if args.mode == "mqtt":
         import paho.mqtt.client as mqtt

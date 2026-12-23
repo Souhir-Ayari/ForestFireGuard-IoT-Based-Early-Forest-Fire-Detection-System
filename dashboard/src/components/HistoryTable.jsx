@@ -14,6 +14,7 @@ export default function HistoryTable({ measurements }) {
             <th>Humidité (%)</th>
             <th>Fumée (%)</th>
             <th>Flamme</th>
+            <th>Vent (km/h)</th>
             <th>Risque</th>
           </tr>
         </thead>
@@ -26,6 +27,7 @@ export default function HistoryTable({ measurements }) {
               <td>{m.humidity}</td>
               <td>{m.smoke}</td>
               <td>{m.flame ? '🔥 oui' : 'non'}</td>
+              <td>{m.wind}</td>
               <td><RiskBadge level={m.risk.level} label={m.risk.label} /></td>
             </tr>
           ))}

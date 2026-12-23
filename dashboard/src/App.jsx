@@ -69,6 +69,7 @@ export default function App() {
         <StatCard label="Température" value={latest?.temperature} unit="°C" />
         <StatCard label="Humidité" value={latest?.humidity} unit="%" />
         <StatCard label="Fumée / gaz" value={latest?.smoke} unit="%" />
+        <StatCard label="Vent" value={latest?.wind} unit="km/h" />
         <div className="card">
           <span className="card-label">Flamme</span>
           {latest ? (

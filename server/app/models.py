@@ -10,6 +10,7 @@ class MeasurementIn(BaseModel):
     humidity: float = Field(ge=0, le=100, description="% d'humidité relative")
     smoke: float = Field(ge=0, le=100, description="Niveau de fumée/gaz en % (MQ-2)")
     flame: bool = Field(default=False, description="Flamme détectée par le capteur infrarouge")
+    wind: float = Field(default=0, ge=0, le=100, description="Vitesse du vent en km/h (anémomètre)")
 
 
 class Risk(BaseModel):
@@ -36,3 +37,4 @@ class Alert(BaseModel):
     humidity: float
     smoke: float
     flame: bool = False
+    wind: float = 0
