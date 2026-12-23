@@ -2,6 +2,7 @@
  * ForestFireGuard — Nœud capteur ESP32 (simulation Wokwi)
  *
  * Capteurs : DHT22 (température / humidité) + MQ-2 (gaz / fumée) + capteur de flamme infrarouge
+ *            (+ interrupteur pour simuler une flamme)
  * Actionneurs : LED verte / jaune / rouge + buzzer
  * Communication : MQTT (broker public) -> serveur FastAPI local
  *
@@ -33,6 +34,9 @@ const unsigned long SERVER_TIMEOUT_MS = 10000;  // au-delà : règles locales
 const int DHT_PIN    = 15;
 const int SMOKE_PIN  = 34;  // MQ-2 : sortie analogique AOUT (ADC1)
 const int FLAME_PIN  = 32;  // capteur de flamme : sortie numérique DOUT
+// Interrupteur « flamme » : dans Wokwi, le capteur de flamme n'a pas toujours de réglage
+// cliquable ; l'interrupteur à droite simule une flamme détectée.
+const int FLAME_SWITCH_PIN = 33;
 const int LED_GREEN  = 25;
 const int LED_YELLOW = 26;
 const int LED_RED    = 27;
@@ -130,6 +134,7 @@ void setup() {
   pinMode(LED_RED, OUTPUT);
   pinMode(BUZZER_PIN, OUTPUT);
   pinMode(FLAME_PIN, INPUT);
+  pinMode(FLAME_SWITCH_PIN, INPUT_PULLDOWN);
   dht.setup(DHT_PIN, DHTesp::DHT22);
   calibrateSensors();
 
@@ -156,7 +161,7 @@ void loop() {
   }
   int gasRaw = analogRead(SMOKE_PIN);
   float smoke = readSmokePercent(gasRaw);
-  bool flame = digitalRead(FLAME_PIN) != flameIdleLevel;
+  bool flame = digitalRead(FLAME_PIN) != flameIdleLevel || digitalRead(FLAME_SWITCH_PIN) == HIGH;
 
   JsonDocument doc;
   doc["device_id"]   = DEVICE_ID;

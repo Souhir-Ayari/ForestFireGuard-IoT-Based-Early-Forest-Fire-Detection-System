@@ -106,7 +106,8 @@ Après chaque modification de `sketch.ino`, recompiler (étape 4) avant de relan
 
 Dans Wokwi, pendant la simulation, cliquer sur un capteur pour changer sa valeur :
 le **DHT22** (température/humidité), le **capteur de gaz MQ-2** (fumée) et le
-**capteur de flamme**. Les LEDs et le buzzer suivent le niveau de risque.
+**capteur de flamme** (ou basculer l'**interrupteur « flamme »** si le capteur n'a pas de réglage).
+Les LEDs et le buzzer suivent le niveau de risque.
 
 ## Tests
 
