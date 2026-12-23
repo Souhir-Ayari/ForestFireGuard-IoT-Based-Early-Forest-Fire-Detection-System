@@ -12,7 +12,7 @@ Légende : ⬜ à faire · 🔄 en cours · ✅ terminé
 
 | Bloc | Jour | Fonctionnalité | Couches touchées |
 |------|------|----------------|------------------|
-| **A. Nouveaux capteurs** | J1 | 🔄 Capteur de gaz MQ-2 + capteur de flamme | IoT, serveur, dashboard |
+| **A. Nouveaux capteurs** | J1 | ✅ Capteur de gaz MQ-2 + capteur de flamme | IoT, serveur, dashboard |
 | | J2 | ⬜ Vitesse du vent et risque de propagation | IoT, serveur, dashboard |
 | | J3 | ⬜ Écran LCD sur l'ESP32 | IoT |
 | **B. Réseau de capteurs** | J4 | ⬜ Fiche capteur (collection `devices`) | serveur, Firebase, dashboard |
@@ -62,6 +62,10 @@ A. Capteurs ──▶ B. Réseau de capteurs ──▶ C. Dashboard ──▶ D.
 ## Bloc A — Nouveaux capteurs
 
 ### J1 — Capteur de gaz MQ-2 + capteur de flamme
+
+> ✅ Terminé. Dans l'extension Wokwi pour VS Code, le capteur de flamme n'a pas de réglage cliquable :
+> un interrupteur « flamme » (D33) a été ajouté pour simuler une flamme. Les capteurs de gaz et de flamme
+> se calibrent au démarrage (air propre, état sans flamme).
 
 **Objectif** : remplacer le potentiomètre par un vrai capteur de gaz simulé et ajouter la détection de flamme.
 
