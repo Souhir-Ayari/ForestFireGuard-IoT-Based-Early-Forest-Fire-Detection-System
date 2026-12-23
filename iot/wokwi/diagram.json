@@ -15,7 +15,8 @@
     {"type": "wokwi-resistor", "id": "r1", "top": 33.6, "left": 181.85, "rotate": 90, "attrs": {"value": "220"}},
     {"type": "wokwi-resistor", "id": "r2", "top": 33.6, "left": 229.85, "rotate": 90, "attrs": {"value": "220"}},
     {"type": "wokwi-resistor", "id": "r3", "top": 33.6, "left": 277.85, "rotate": 90, "attrs": {"value": "220"}},
-    {"type": "wokwi-buzzer", "id": "bz1", "top": 136.8, "left": 213, "attrs": {"volume": "0.2"}}
+    {"type": "wokwi-buzzer", "id": "bz1", "top": 136.8, "left": 213, "attrs": {"volume": "0.2"}},
+    {"type": "wokwi-lcd1602", "id": "lcd1", "top": 260, "left": 20, "attrs": {"pins": "i2c"}}
   ],
   "connections": [
     ["esp:TX0", "$serialMonitor:RX", "", []],
@@ -45,7 +46,11 @@
     ["r3:1", "led_red:A", "red", []],
     ["led_red:C", "esp:GND.2", "black", []],
     ["bz1:2", "esp:D14", "purple", []],
-    ["bz1:1", "esp:GND.2", "black", []]
+    ["bz1:1", "esp:GND.2", "black", []],
+    ["lcd1:GND", "esp:GND.1", "black", []],
+    ["lcd1:VCC", "esp:VIN", "red", []],
+    ["lcd1:SDA", "esp:D21", "blue", []],
+    ["lcd1:SCL", "esp:D22", "orange", []]
   ],
   "dependencies": {}
 }

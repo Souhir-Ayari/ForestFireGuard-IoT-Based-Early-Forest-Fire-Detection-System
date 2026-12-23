@@ -14,7 +14,7 @@ Légende : ⬜ à faire · 🔄 en cours · ✅ terminé
 |------|------|----------------|------------------|
 | **A. Nouveaux capteurs** | J1 | ✅ Capteur de gaz MQ-2 + capteur de flamme | IoT, serveur, dashboard |
 | | J2 | 🔄 Vitesse du vent et risque de propagation | IoT, serveur, dashboard |
-| | J3 | ⬜ Écran LCD sur l'ESP32 | IoT |
+| | J3 | 🔄 Écran LCD sur l'ESP32 | IoT |
 | **B. Réseau de capteurs** | J4 | ⬜ Fiche capteur (collection `devices`) | serveur, Firebase, dashboard |
 | | J5 | ⬜ Plusieurs ESP32 (zones nord, sud, est) | IoT, serveur |
 | | J6 | ⬜ Détection de capteur hors ligne | serveur, Firebase, dashboard |
@@ -97,7 +97,7 @@ flamme fait passer le risque à **élevé** avec la LED rouge et le buzzer.
 
 | Couche | Tâches |
 |--------|--------|
-| IoT | Ajouter `wokwi-lcd1602` en mode I2C (SDA → D21, SCL → D22) et la bibliothèque `LiquidCrystal I2C`. Ligne 1 : `24.1C 58% F:12%`. Ligne 2 : `Risque: FAIBLE` (ou `HORS LIGNE` si le serveur ne répond plus). Ajouter la bibliothèque dans `libraries.txt` **et** `platformio.ini`. |
+| IoT | Ajouter `wokwi-lcd1602` en mode I2C (SDA → D21, SCL → D22) et la bibliothèque `LiquidCrystal I2C`. Ligne 1, en alternance : `24.1C 58% F12%` puis `Vent:45 Feu:NON`. Ligne 2 : `Risque: FAIBLE` (ou `HorsLigne:FAIBLE` si le serveur ne répond plus). Ajouter la bibliothèque dans `libraries.txt` **et** `platformio.ini`. |
 
 **Terminé quand** : l'écran affiche les mesures et le niveau de risque renvoyé par le serveur.
 

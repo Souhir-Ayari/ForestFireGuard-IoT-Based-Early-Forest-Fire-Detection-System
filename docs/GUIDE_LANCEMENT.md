@@ -43,7 +43,7 @@ et des alertes apparaissent.
 2. Remplacer le contenu de l'onglet **`sketch.ino`** par celui du fichier `iot/wokwi/sketch.ino`.
 3. Remplacer le contenu de l'onglet **`diagram.json`** par celui du fichier `iot/wokwi/diagram.json`.
 4. Ajouter les bibliothèques. Dans l'onglet **Library Manager**, ajouter :
-   `DHT sensor library for ESPx`, `PubSubClient` et `ArduinoJson`.
+   `DHT sensor library for ESPx`, `PubSubClient`, `ArduinoJson` et `LiquidCrystal I2C`.
 5. Cliquer sur le bouton vert **▶**. En bas, le moniteur série affiche `Connexion WiFi... OK`,
    puis `Connexion MQTT... OK`, puis `Envoi -> {...}` toutes les 2 secondes.
 6. Les mesures apparaissent sur le dashboard (capteur `esp32-node-1`).

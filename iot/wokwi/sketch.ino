@@ -3,7 +3,7 @@
  *
  * Capteurs : DHT22 (température / humidité) + MQ-2 (gaz / fumée) + capteur de flamme infrarouge
  *            (+ interrupteur pour simuler une flamme) + anémomètre (potentiomètre, vent en km/h)
- * Actionneurs : LED verte / jaune / rouge + buzzer
+ * Actionneurs : LED verte / jaune / rouge + buzzer + écran LCD 16x2 (I2C)
  * Communication : MQTT (broker public) -> serveur FastAPI local
  *
  * Toutes les 2 s, l'ESP32 publie une mesure JSON sur  <TOPIC_BASE>/<DEVICE_ID>/data
@@ -16,6 +16,7 @@
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
+#include <LiquidCrystal_I2C.h>
 #include "DHTesp.h"
 
 // ---------- Configuration ----------
@@ -44,8 +45,12 @@ const int LED_GREEN  = 25;
 const int LED_YELLOW = 26;
 const int LED_RED    = 27;
 const int BUZZER_PIN = 14;
+// Écran LCD en I2C : SDA -> D21, SCL -> D22 (broches I2C par défaut de l'ESP32)
+const int LCD_ADDRESS = 0x27;
+const int LCD_COLS = 16;
 
 DHTesp dht;
+LiquidCrystal_I2C lcd(LCD_ADDRESS, LCD_COLS, 2);
 WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
 
@@ -59,6 +64,7 @@ unsigned long lastSend = 0;
 int gasBaseline = 0;     // valeur brute du MQ-2 dans l'air propre (calibration)
 int flameIdleLevel = 0;  // niveau de DOUT sans flamme (calibration)
 bool buzzerOn = false;
+bool lcdSecondPage = false;  // la ligne 1 de l'écran alterne entre deux pages
 
 // Règles de secours, identiques à celles du serveur (server/app/risk.py)
 int localRiskLevel(float t, float h, float smoke, bool flame, float wind) {
@@ -77,6 +83,32 @@ void showLevel(int level) {
   if (wantBuzzer && !buzzerOn) tone(BUZZER_PIN, 1000);
   if (!wantBuzzer && buzzerOn) noTone(BUZZER_PIN);
   buzzerOn = wantBuzzer;
+}
+
+// Écrit une ligne complète : les espaces effacent l'ancien texte sans faire clignoter l'écran.
+// L'écran ne connaît pas les accents : n'utiliser que des lettres simples.
+void lcdLine(int row, const char* text) {
+  char line[LCD_COLS + 1];
+  snprintf(line, sizeof(line), "%-*s", LCD_COLS, text);
+  lcd.setCursor(0, row);
+  lcd.print(line);
+}
+
+// Ligne 1 : une mesure sur deux, "24.1C 58% F12%" puis "Vent:45 Feu:NON"
+// Ligne 2 : "Risque: FAIBLE", ou "HorsLigne:FAIBLE" si le serveur ne répond plus
+void showOnLcd(float t, float h, float smoke, bool flame, float wind, int level, bool serverOk) {
+  char text[40];
+  if (lcdSecondPage) {
+    snprintf(text, sizeof(text), "Vent:%.0f Feu:%s", wind, flame ? "OUI" : "NON");
+  } else {
+    snprintf(text, sizeof(text), "%.1fC %.0f%% F%.0f%%", t, h, smoke);
+  }
+  lcdSecondPage = !lcdSecondPage;
+  lcdLine(0, text);
+
+  const char* label = level == 2 ? "ELEVE" : level == 1 ? "MODERE" : "FAIBLE";
+  snprintf(text, sizeof(text), "%s%s", serverOk ? "Risque: " : "HorsLigne:", label);
+  lcdLine(1, text);
 }
 
 // Mesure l'air propre et l'état « sans flamme », pour ne pas dépendre de l'échelle
@@ -110,6 +142,7 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
 
 void connectWiFi() {
   Serial.print("Connexion WiFi");
+  lcdLine(1, "Connexion WiFi");
   WiFi.begin(WIFI_SSID, WIFI_PASS, 6);
   while (WiFi.status() != WL_CONNECTED) {
     delay(250);
@@ -122,6 +155,7 @@ void connectMqtt() {
   while (!mqtt.connected()) {
     String clientId = String("ffg-") + DEVICE_ID + "-" + String(random(0xffff), HEX);
     Serial.print("Connexion MQTT... ");
+    lcdLine(1, "Connexion MQTT");
     if (mqtt.connect(clientId.c_str())) {
       mqtt.subscribe(topicRisk);
       Serial.println("OK");
@@ -141,6 +175,10 @@ void setup() {
   pinMode(FLAME_PIN, INPUT);
   pinMode(FLAME_SWITCH_PIN, INPUT_PULLDOWN);
   dht.setup(DHT_PIN, DHTesp::DHT22);
+  lcd.init();
+  lcd.backlight();
+  lcdLine(0, "ForestFireGuard");
+  lcdLine(1, "Calibration...");
   calibrateSensors();
 
   snprintf(topicData, sizeof(topicData), "%s/%s/data", TOPIC_BASE, DEVICE_ID);
@@ -182,5 +220,8 @@ void loop() {
   Serial.printf("Envoi -> %s  (gaz brut %d)\r\n", buffer, gasRaw);
 
   bool serverOk = serverLevel >= 0 && millis() - lastServerReply < SERVER_TIMEOUT_MS;
-  showLevel(serverOk ? serverLevel : localRiskLevel(th.temperature, th.humidity, smoke, flame, wind));
+  int level = serverOk ? serverLevel
+                       : localRiskLevel(th.temperature, th.humidity, smoke, flame, wind);
+  showLevel(level);
+  showOnLcd(th.temperature, th.humidity, smoke, flame, wind, level, serverOk);
 }

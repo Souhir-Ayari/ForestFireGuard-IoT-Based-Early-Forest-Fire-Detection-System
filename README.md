@@ -108,7 +108,9 @@ Dans Wokwi, pendant la simulation, cliquer sur un capteur pour changer sa valeur
 le **DHT22** (température/humidité), le **capteur de gaz MQ-2** (fumée) et le
 **capteur de flamme** (ou basculer l'**interrupteur « flamme »** si le capteur n'a pas de réglage),
 et tourner le **potentiomètre « anémomètre »** pour régler la vitesse du vent.
-Les LEDs et le buzzer suivent le niveau de risque.
+Les LEDs et le buzzer suivent le niveau de risque. L'**écran LCD** affiche les mesures (deux pages en
+alternance) et le risque : `Risque: ...` si le serveur répond, `HorsLigne:...` s'il ne répond plus depuis
+10 s (l'ESP32 applique alors ses règles locales).
 
 ## Tests
 
