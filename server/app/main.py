@@ -28,7 +28,7 @@ from .mqtt_client import bridge
 from .risk import LABELS, risk_model
 from .service import process_measurement
 from .spread import spread
-from .weather import WeatherService, compare
+from .weather import WeatherService, compare, latest_weather
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger(__name__)
@@ -200,7 +200,7 @@ def device_weather(device_id: str):
         raise HTTPException(404, "Capteur inconnu")
     if device["lat"] is None or device["lng"] is None:
         raise HTTPException(404, "Ce capteur n'a pas de position GPS")
-    current = weather.get(device_id)
+    current = latest_weather(device_id)
     if current is None:
         raise HTTPException(503, "Météo pas encore disponible, nouvel essai dans une minute")
     return compare(current, device)
@@ -252,7 +252,7 @@ def fire_spread(device_id: str, wind_from: float | None = Query(None, ge=0, le=3
     if latest is None:
         raise HTTPException(404, "Ce capteur n'a encore envoyé aucune mesure")
     if wind_from is None:
-        wind_from = (weather.get(device_id) or {}).get("wind_direction")
+        wind_from = (latest_weather(device_id) or {}).get("wind_direction")
     if wind_from is None:
         raise HTTPException(503, "Direction du vent inconnue : choisis-la dans la liste")
     return spread(device, latest["wind"], wind_from, latest["humidity"], registry.all())

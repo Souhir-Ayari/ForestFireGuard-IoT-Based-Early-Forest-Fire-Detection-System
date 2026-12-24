@@ -27,7 +27,7 @@ Légende : ⬜ à faire · 🔄 en cours · ⏸️ codé, à tester plus tard ·
 | **E. Données externes** | J13 | ✅ Météo réelle (Open-Meteo) comparée aux capteurs | serveur, dashboard |
 | **F. Sécurité** | J14 | ✅ Authentification (Firebase Authentication) + page Administration | serveur, dashboard |
 | **G. Intelligence artificielle** | J15 | 🔄 Caméra intelligente + prédiction du risque | serveur, dashboard |
-| | J16 | 🔄 Détection d'anomalies + propagation du feu | serveur, dashboard |
+| | J16 | 🔄 Comportement anormal d'un capteur + propagation du feu | serveur, dashboard |
 | **H. Finalisation** | J17 | ⬜ Évaluation des scénarios | tout |
 | | J18 | ⬜ Rapport, slides, répétition de la démo | — |
 
@@ -259,9 +259,9 @@ collecte de données et la comparaison de modèles. Méthodes, résultats et lim
 **Terminé quand** : une photo de feu crée une alerte, et l'IA annonce le risque élevé avant qu'il arrive
 (`8_demo_prediction.bat`).
 
-### J16 — Détection d'anomalies et propagation du feu
+### J16 — Comportement anormal d'un capteur et propagation du feu
 
-**Terminé quand** : une température anormale dans Wokwi est signalée, et la carte montre un feu qui avance avec le vent.
+**Terminé quand** : une température très différente de la météo réelle est signalée, et la carte montre un feu qui avance avec le vent.
 
 ---
 

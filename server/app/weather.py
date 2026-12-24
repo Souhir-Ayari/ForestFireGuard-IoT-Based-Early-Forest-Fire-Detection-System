@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 import requests
 
 from . import config
+from .anomaly import find_anomaly
 
 log = logging.getLogger(__name__)
 
@@ -18,8 +19,14 @@ REFRESH_S = 600  # une nouvelle météo toutes les 10 min
 RETRY_S = 60  # délai avant un nouvel essai après une erreur
 CHECK_EVERY_S = 5  # délai maximal pour un capteur qui vient d'apparaître
 TIMEOUT_S = 15
-# Capteur bien plus chaud que la météo : chaleur locale anormale (ou capteur défaillant)
-ABNORMAL_GAP_C = 15
+MAX_AGE_S = 3600  # une météo plus ancienne (panne d'Internet) ne sert plus de référence
+
+_latest: dict[str, tuple[float, dict]] = {}  # capteur -> (heure de réception, météo)
+
+
+def latest_weather(device_id: str) -> dict | None:
+    received, weather = _latest.get(device_id, (0, None))
+    return weather if weather and time.monotonic() - received < MAX_AGE_S else None
 
 
 def _get(url: str, params: dict) -> dict:
@@ -63,15 +70,13 @@ def fetch_open_meteo(lat: float, lng: float) -> dict:
 
 
 def compare(weather: dict, device: dict) -> dict:
-    """Ajoute l'écart de température, sauf si le capteur est hors ligne (mesure trop ancienne)."""
-    latest = device["last_measurement"]
-    gap = None
-    if latest and device["status"] != "hors ligne":
-        gap = round(latest["temperature"] - weather["temperature"], 1)
+    """Ajoute les écarts capteur - météo, sauf si le capteur est hors ligne (mesure trop ancienne)."""
+    latest = device["last_measurement"] if device["status"] != "hors ligne" else None
     return {
         **weather,
-        "temperature_gap": gap,
-        "abnormal_heat": gap is not None and gap > ABNORMAL_GAP_C,
+        "temperature_gap": latest and round(latest["temperature"] - weather["temperature"], 1),
+        "humidity_gap": latest and round(latest["humidity"] - weather["humidity"], 1),
+        "anomaly": find_anomaly(latest, weather),
     }
 
 
@@ -81,8 +86,6 @@ class WeatherService:
     def __init__(self, registry, storage) -> None:
         self._registry = registry
         self._storage = storage
-        self._lock = threading.Lock()
-        self._cache: dict[str, dict] = {}
         self._next: dict[str, float] = {}  # prochain appel prévu, par capteur
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="weather", daemon=True)
@@ -93,10 +96,6 @@ class WeatherService:
     def stop(self) -> None:
         self._stop.set()
         self._thread.join(timeout=2)
-
-    def get(self, device_id: str) -> dict | None:
-        with self._lock:
-            return self._cache.get(device_id)
 
     def refresh(self, now: float) -> None:
         fetch = fetch_openweathermap if config.OPENWEATHER_API_KEY else fetch_open_meteo
@@ -112,8 +111,7 @@ class WeatherService:
                 continue
             weather["fetched_at"] = datetime.now(timezone.utc).isoformat()
             self._next[device_id] = now + REFRESH_S
-            with self._lock:
-                self._cache[device_id] = weather
+            _latest[device_id] = (time.monotonic(), weather)
             self._storage.save_weather({"device_id": device_id, **weather})
 
     def _run(self) -> None:

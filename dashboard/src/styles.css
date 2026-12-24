@@ -207,7 +207,7 @@ th { color: var(--muted); font-weight: 500; }
 /* Météo officielle */
 .weather { width: auto; }
 .weather th, .weather td { padding: 6px 28px 6px 0; text-align: left; }
-.weather-gap { margin: 12px 0 4px; }
+.weather + p { margin-top: 12px; }
 
 /* Page de connexion */
 .login { display: grid; place-items: center; min-height: 100vh; padding: 16px; }

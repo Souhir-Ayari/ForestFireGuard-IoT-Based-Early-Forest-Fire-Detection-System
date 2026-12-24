@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchAlerts, fetchHistory, fetchMeasurements } from '../api'
 import AlertsList from '../components/AlertsList'
-import AnomalyPanel from '../components/AnomalyPanel'
+import BehaviorPanel from '../components/BehaviorPanel'
 import CameraPanel from '../components/CameraPanel'
 import CommandPanel from '../components/CommandPanel'
 import ForecastPanel from '../components/ForecastPanel'
@@ -11,7 +11,6 @@ import HistoryTable from '../components/HistoryTable'
 import MeasurementsChart from '../components/MeasurementsChart'
 import RiskBadge from '../components/RiskBadge'
 import StatCard from '../components/StatCard'
-import WeatherPanel from '../components/WeatherPanel'
 import { isOffline, lastSeenText } from '../format'
 import usePolling from '../hooks/usePolling'
 
@@ -86,9 +85,8 @@ export default function DevicePage({ devices, names }) {
       </section>
 
       <ForecastPanel device={device} measurements={measurements ?? []} />
-      <AnomalyPanel insight={device.insight} />
+      <BehaviorPanel device={device} />
       <CameraPanel key={`camera-${device.id}`} device={device} />
-      <WeatherPanel device={device} />
       <CommandPanel key={device.id} device={device} />
 
       <section className="grid">

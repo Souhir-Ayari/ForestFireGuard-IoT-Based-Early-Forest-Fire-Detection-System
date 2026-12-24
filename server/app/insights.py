@@ -1,6 +1,6 @@
-"""Analyses de l'IA pour chaque capteur : prédiction du risque et comportement inhabituel.
+"""Prédiction du risque par l'IA pour chaque capteur.
 
-Elles informent l'utilisateur, mais ne changent jamais le niveau de risque ni les alertes :
+Elle informe l'utilisateur, mais ne change jamais le niveau de risque ni les alertes :
 une erreur de l'IA ne doit pas pouvoir cacher un feu.
 """
 import logging
@@ -10,8 +10,6 @@ from datetime import datetime
 
 import numpy as np
 
-from .anomaly import AnomalyDetector
-from .database import storage
 from .forecast import CHANNELS, WINDOW_S, Forecaster
 
 log = logging.getLogger(__name__)
@@ -22,19 +20,10 @@ CONFIRM = 3  # prévisions de suite avant d'afficher un avertissement
 
 class SensorInsight:
     def __init__(self) -> None:
-        self.detector = AnomalyDetector()
         self._recent: deque = deque()  # (heure en secondes, température, humidité, fumée)
         self._streak = 0
 
     def update(self, measurement: dict, forecaster: Forecaster) -> dict:
-        anomaly = self.detector.update(measurement)
-        return {
-            "anomaly": anomaly,
-            "learning_percent": self.detector.learning_percent,
-            **self._forecast(measurement, forecaster),
-        }
-
-    def _forecast(self, measurement: dict, forecaster: Forecaster) -> dict:
         now = datetime.fromisoformat(measurement["timestamp"]).timestamp()
         if self._recent and now - self._recent[-1][0] > MAX_GAP_S:
             self._recent.clear()
@@ -59,22 +48,18 @@ class SensorInsight:
 
 
 class Insights:
-    def __init__(self, storage) -> None:
+    def __init__(self) -> None:
         self._lock = threading.Lock()
         self._forecaster = Forecaster()
         self._sensors: dict[str, SensorInsight] = {}
         self._last: dict[str, dict] = {}
-        for m in reversed(storage.get_measurements(500)):  # réapprend après un redémarrage
-            self._sensor(m["device_id"]).detector.update({"wind": 0, **m})
-
-    def _sensor(self, device_id: str) -> SensorInsight:
-        return self._sensors.setdefault(device_id, SensorInsight())
 
     def update(self, measurement: dict) -> None:
         device_id = measurement["device_id"]
         try:
             with self._lock:
-                self._last[device_id] = self._sensor(device_id).update(measurement, self._forecaster)
+                sensor = self._sensors.setdefault(device_id, SensorInsight())
+                self._last[device_id] = sensor.update(measurement, self._forecaster)
         except Exception:  # l'IA ne doit jamais bloquer l'enregistrement ni les alertes
             log.exception("Analyse IA impossible pour %s", device_id)
 
@@ -83,4 +68,4 @@ class Insights:
             return self._last.get(device_id)
 
 
-insights = Insights(storage)
+insights = Insights()

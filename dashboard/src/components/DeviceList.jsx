@@ -33,7 +33,7 @@ export default function DeviceList({ devices }) {
             {d.insight?.warning && (
               <span className="ai-line">🔮 Risque {d.insight.warning.label} prévu dans {d.insight.warning.minutes} min</span>
             )}
-            {d.insight?.anomaly && <span className="ai-line">🕵️ Inhabituel : {d.insight.anomaly}</span>}
+            {d.anomaly && <span className="ai-line">🕵️ Anormal : {d.anomaly}</span>}
             <span className="muted">
               {d.configured ? `Zone ${d.zone ?? '—'}` : 'Fiche à configurer'} · {d.id}
             </span>

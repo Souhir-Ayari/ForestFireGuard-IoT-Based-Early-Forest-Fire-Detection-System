@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app import camera, main
-from app.anomaly import AnomalyDetector
+from app.anomaly import find_anomaly
 from app.forecast import HORIZONS_MIN
 from app.insights import SensorInsight
 from app.models import MeasurementIn
@@ -26,28 +26,20 @@ def measure(seconds=0, temperature=24.0, humidity=60.0, smoke=5.0, wind=0.0):
             "humidity": humidity, "smoke": smoke, "wind": wind, "risk": {"level": level}}
 
 
-# --- Anomalies ---
+# --- Comportement anormal : comparaison avec la météo réelle ---
 
-@pytest.fixture
-def trained():
-    detector = AnomalyDetector()
-    assert detector.learning_percent == 0
-    assert all(detector.update(measure()) is None for _ in range(100))
-    assert detector.learning_percent == 100
-    return detector
-
-
-@pytest.mark.parametrize("change, word", [
-    ({"temperature": -40.0}, "température"), ({"humidity": 95.0}, "humidité"), ({"smoke": 25.0}, "fumée")])
-def test_unusual_value_is_explained_after_three_measurements(trained, change, word):
-    results = [trained.update(measure(**change)) for _ in range(3)]
-    assert results[:2] == [None, None] and word in results[2]
-    assert trained.update(measure()) is None  # retour à la normale
+@pytest.mark.parametrize("temperature, humidity, words", [
+    (24, 60, []), (12, 71, []), (33, 71, ["température mesurée 33 °C, réelle 12 °C"]),
+    (-10, 71, ["température"]), (12, 20, ["humidité mesurée 20 %, réelle 71 %"]),
+    (45, 10, ["température", "humidité"])])
+def test_anomaly_is_a_big_gap_with_the_real_weather(temperature, humidity, words):
+    anomaly = find_anomaly(measure(temperature=temperature, humidity=humidity), {"temperature": 12, "humidity": 71})
+    assert all(w in anomaly for w in words) if words else anomaly is None
 
 
-def test_small_variations_are_normal(trained):
-    rng = np.random.default_rng(3)
-    assert not any(trained.update(measure(temperature=24 + rng.uniform(-1, 1))) for _ in range(200))
+def test_no_anomaly_without_reference():
+    assert find_anomaly(measure(temperature=70), None) is None
+    assert find_anomaly(None, {"temperature": 12, "humidity": 71}) is None
 
 
 # --- Prédiction ---

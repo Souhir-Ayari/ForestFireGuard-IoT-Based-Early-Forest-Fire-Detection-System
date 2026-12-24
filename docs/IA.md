@@ -38,15 +38,17 @@ Les règles de risque sont ensuite appliquées aux valeurs prévues. Comparaison
 **Limites** : le modèle est entraîné sur des feux **simulés**. Un feu qui n'a pas encore commencé, ou qui démarre d'un
 coup, ne peut pas être prévu. Il faudrait des mesures de vrais départs de feu.
 
-## 3. 🕵️ Détection d'anomalies (`app/anomaly.py`)
+## 3. 🕵️ Comportement anormal d'un capteur (`app/anomaly.py`)
 
-L'IA apprend le comportement normal de **chaque capteur** (environ 2 minutes), sans exemples étiquetés, et signale une
-mesure inhabituelle après 3 confirmations, avec l'explication. Algorithme : **LOF** (Local Outlier Factor).
+Chaque mesure est comparée à la **météo réelle** (Open-Meteo) au même endroit. Le comportement est anormal si l'écart
+dépasse **15 °C** ou **40 points d'humidité**. Causes possibles : capteur en panne, mal placé, ou feu à proximité.
 
-Isolation Forest, plus connu, a été essayé et rejeté : il ne signalait même pas un capteur bloqué à −40 °C.
+C'est une **règle de comparaison**, pas un modèle entraîné : elle est simple à expliquer et à vérifier. Une première
+version apprenait les habitudes de chaque capteur ; elle a été abandonnée, car un capteur faux depuis le début aurait
+été jugé « normal ».
 
-**Limites** : un changement normal mais brutal (météo) est aussi signalé. Après un redémarrage du serveur, l'IA
-réapprend avec les dernières mesures à risque faible.
+**Limites** : il faut Internet et une position GPS. La météo est une valeur moyenne pour la zone : en montagne ou en
+plein soleil, un écart de quelques degrés est normal. Le vent n'est pas comparé (les arbres le freinent).
 
 ## 4. 🔥 Propagation du feu (`app/spread.py`)
 

@@ -129,12 +129,10 @@ class ForecastWarning(BaseModel):
 
 
 class Insight(BaseModel):
-    """Analyses de l'IA (voir insights.py)."""
+    """Prédiction de l'IA (voir insights.py)."""
 
     forecast: list[ForecastPoint]  # vide : moins de 2 minutes de mesures
     warning: ForecastWarning | None  # risque plus élevé prévu
-    anomaly: str | None  # explication d'un comportement inhabituel
-    learning_percent: int  # 100 : le comportement normal du capteur est appris
 
 
 class DeviceOut(DeviceIn):
@@ -144,6 +142,7 @@ class DeviceOut(DeviceIn):
     last_measurement: MeasurementOut | None = None
     last_command: CommandOut | None = None
     insight: Insight | None = None  # vide si le capteur est hors ligne
+    anomaly: str | None = None  # mesures trop différentes de la météo réelle (voir anomaly.py)
 
 
 Period = Literal["1h", "24h", "7d"]
@@ -169,7 +168,8 @@ class WeatherOut(BaseModel):
     wind: float  # km/h
     wind_direction: float | None = None  # degrés, d'où vient le vent (0 = nord)
     temperature_gap: float | None  # capteur - météo ; vide si le capteur est hors ligne
-    abnormal_heat: bool
+    humidity_gap: float | None
+    anomaly: str | None
 
 
 Role = Literal["admin", "garde"]

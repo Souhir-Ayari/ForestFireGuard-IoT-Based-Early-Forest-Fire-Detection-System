@@ -28,7 +28,7 @@ OPEN_METEO = {"current": {"temperature_2m": 12.0, "relative_humidity_2m": 70, "w
 
 # --- J13 : météo ---
 
-def test_weather_is_cached_and_abnormal_heat_is_reported(monkeypatch):
+def test_weather_is_cached_and_anomaly_is_reported(monkeypatch):
     get = answer(OPEN_METEO)
     monkeypatch.setattr(requests, "get", get)
     url = "/api/devices/meteo-node/weather"
@@ -42,15 +42,19 @@ def test_weather_is_cached_and_abnormal_heat_is_reported(monkeypatch):
     assert get.call_count == calls  # moins de 10 min : pas de nouvel appel
 
     data = client.get(url).json()
-    assert (data["temperature"], data["temperature_gap"], data["abnormal_heat"]) == (12.0, 12.0, False)
+    assert (data["temperature"], data["temperature_gap"], data["anomaly"]) == (12.0, 12.0, None)
     seen("meteo-node", 40, lat=36.7, lng=8.6)
     data = client.get(url).json()
-    assert data["temperature_gap"] == 28.0 and data["abnormal_heat"] is True
+    assert data["temperature_gap"] == 28.0 and "mesurée 40 °C, réelle 12 °C" in data["anomaly"]
+    assert client.get("/api/devices/meteo-node").json()["anomaly"] == data["anomaly"]
+    monkeypatch.setattr(weather, "MAX_AGE_S", 0)  # météo trop ancienne : plus de référence
+    assert client.get("/api/devices/meteo-node").json()["anomaly"] is None
 
 
 def test_no_comparison_with_an_offline_sensor():
     device = {"status": "hors ligne", "last_measurement": {"temperature": 40}}
-    assert weather.compare({"temperature": 12}, device)["temperature_gap"] is None
+    result = weather.compare({"temperature": 12, "humidity": 70}, device)
+    assert result["temperature_gap"] is None and result["anomaly"] is None
 
 
 def test_openweathermap_units_and_errors_without_key(monkeypatch):

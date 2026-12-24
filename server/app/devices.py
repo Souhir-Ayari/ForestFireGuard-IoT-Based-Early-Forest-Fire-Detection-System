@@ -12,10 +12,12 @@ from datetime import datetime, timedelta, timezone
 
 from . import config
 from .alerts import create_alert
+from .anomaly import find_anomaly
 from .commands import commands
 from .database import storage
 from .history import history
 from .insights import insights
+from .weather import latest_weather
 
 log = logging.getLogger(__name__)
 
@@ -56,11 +58,14 @@ class DeviceRegistry:
         self._saved_at[device["id"]] = _now()
 
     def _view(self, device: dict) -> dict:
+        measurement = self._last_measurement.get(device["id"])
+        online = device["status"] != OFFLINE
         return {
             **device,
-            "last_measurement": self._last_measurement.get(device["id"]),
+            "last_measurement": measurement,
             "last_command": commands.last(device["id"]),
-            "insight": insights.get(device["id"]) if device["status"] != OFFLINE else None,
+            "insight": insights.get(device["id"]) if online else None,
+            "anomaly": find_anomaly(measurement, latest_weather(device["id"])) if online else None,
         }
 
     def all(self) -> list[dict]:
