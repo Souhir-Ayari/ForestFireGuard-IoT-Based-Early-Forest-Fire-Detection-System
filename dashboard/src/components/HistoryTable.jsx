@@ -1,6 +1,7 @@
+import { timeText } from '../format'
 import RiskBadge from './RiskBadge'
 
-export default function HistoryTable({ measurements }) {
+export default function HistoryTable({ measurements, names }) {
   if (measurements.length === 0) return <p className="empty">Aucune mesure.</p>
 
   return (
@@ -21,8 +22,8 @@ export default function HistoryTable({ measurements }) {
         <tbody>
           {measurements.map((m) => (
             <tr key={m.id}>
-              <td>{new Date(m.timestamp).toLocaleTimeString('fr-FR')}</td>
-              <td>{m.device_id}</td>
+              <td>{timeText(m.timestamp)}</td>
+              <td>{names[m.device_id] ?? m.device_id}</td>
               <td>{m.temperature}</td>
               <td>{m.humidity}</td>
               <td>{m.smoke}</td>

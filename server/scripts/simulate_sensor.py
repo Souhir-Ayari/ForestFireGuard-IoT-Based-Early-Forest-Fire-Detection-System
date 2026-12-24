@@ -18,6 +18,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from seed_devices import DEVICES  # noqa: E402
+
+# Position GPS des capteurs connus (nord, sud, est) ; les autres n'ont pas de GPS
+GPS = {d["id"]: {"lat": d["lat"], "lng": d["lng"]} for d in DEVICES}
+
 SCENARIOS = {
     # (température, humidité, fumée, flamme, vent en km/h) cibles
     "normal": (24, 60, 8, False, 10),
@@ -36,6 +41,7 @@ def reading(scenario: str, device_id: str) -> dict:
         "smoke": round(min(100, max(0, s + random.uniform(-3, 3))), 1),
         "flame": flame,
         "wind": round(min(100, max(0, w + random.uniform(-4, 4))), 1),
+        **GPS.get(device_id, {}),
     }
 
 

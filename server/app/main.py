@@ -12,7 +12,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import config
 from .database import storage
 from .devices import OfflineMonitor, registry
-from .models import Alert, DeviceIn, DeviceOut, DeviceUpdate, MeasurementIn, MeasurementOut
+from .history import history
+from .models import (
+    Alert, DeviceIn, DeviceOut, DeviceUpdate, HistoryPoint, MeasurementIn, MeasurementOut, Period,
+)
 from .mqtt_client import bridge
 from .risk import risk_model
 from .service import process_measurement
@@ -32,6 +35,7 @@ async def lifespan(app: FastAPI):
     monitor.stop()
     if bridge:
         bridge.stop()
+    history.flush()
 
 
 app = FastAPI(
@@ -83,8 +87,8 @@ def latest_measurement(device_id: str | None = None):
 
 
 @app.get("/api/alerts", response_model=list[Alert])
-def list_alerts(limit: int = Query(50, ge=1, le=500)):
-    return storage.get_alerts(limit)
+def list_alerts(limit: int = Query(50, ge=1, le=500), device_id: str | None = None):
+    return storage.get_alerts(limit, device_id)
 
 
 @app.get("/api/devices", response_model=list[DeviceOut])
@@ -115,3 +119,11 @@ def update_device(device_id: str, changes: DeviceUpdate):
     if updated is None:
         raise HTTPException(404, "Capteur inconnu")
     return updated
+
+
+@app.get("/api/devices/{device_id}/history", response_model=list[HistoryPoint])
+def device_history(device_id: str, period: Period = "1h"):
+    """Courbe résumée d'un capteur sur 1 h, 24 h ou 7 jours."""
+    if registry.get(device_id) is None:
+        raise HTTPException(404, "Capteur inconnu")
+    return history.read(device_id, period)

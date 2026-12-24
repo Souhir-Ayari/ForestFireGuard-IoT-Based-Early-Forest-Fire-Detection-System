@@ -136,10 +136,14 @@ cd server && python -m pytest -q
 | GET | `/api/alerts?limit=50` | historique des alertes (type `risque` ou `hors_ligne`) |
 | GET | `/api/devices`, `/api/devices/{id}` | fiches des capteurs, état et dernière mesure |
 | POST | `/api/devices` | créer une fiche `{id, name, zone, lat, lng}` |
+| GET | `/api/devices/{id}/history?period=24h` | courbe résumée (`1h`, `24h` ou `7d`) |
 | PUT | `/api/devices/{id}` | modifier une fiche, ou `{"maintenance": true}` |
 
 Un capteur inconnu qui envoie une mesure reçoit automatiquement une fiche « à configurer ». Sans mesure
 pendant 30 s (`OFFLINE_AFTER_S`), un capteur passe « hors ligne » et une alerte est créée.
+
+**GPS** : une mesure peut contenir `lat` et `lng` ; le serveur les recopie dans la fiche du capteur, qui apparaît
+alors sur la carte. Wokwi n'a pas de module GPS : la position est simulée par `readGps()` dans `sketch.ino`.
 
 ## Configuration
 

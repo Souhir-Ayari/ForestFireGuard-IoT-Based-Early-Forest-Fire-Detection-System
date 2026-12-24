@@ -1,10 +1,12 @@
 @echo off
-REM Lance le dashboard React. La premiere fois, installe les dependances.
+REM Lance le dashboard React.
 cd /d "%~dp0dashboard"
 
-if exist node_modules goto start
-echo === Premiere fois : installation du dashboard, patiente quelques minutes ===
-call npm install
+REM Installe les dependances la premiere fois, ou quand le projet en ajoute de nouvelles
+call npm ls --depth=0 >nul 2>&1
+if not errorlevel 1 goto start
+echo === Installation du dashboard, patiente quelques minutes ===
+call npm install --no-save
 if errorlevel 1 goto error
 
 :start

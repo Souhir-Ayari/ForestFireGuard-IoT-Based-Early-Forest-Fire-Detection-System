@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 
 from .database import storage
 from .devices import registry
+from .history import history
 from .models import MeasurementIn
 from .risk import evaluate
 
@@ -26,6 +27,7 @@ def process_measurement(measurement: MeasurementIn, via: str = "http") -> dict:
     )
     saved = storage.save_measurement(data)
     registry.seen(saved, via)
+    history.add(saved)
 
     level = data["risk"]["level"]
     with _lock:

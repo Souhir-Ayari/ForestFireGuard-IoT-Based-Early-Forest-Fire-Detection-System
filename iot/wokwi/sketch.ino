@@ -24,6 +24,17 @@
 // Pour simuler un 2e ESP32 sur wokwi.com, ne changer que cette ligne.
 const char* DEVICE_ID   = "esp32-nord";
 
+// ---------- GPS (simulé) ----------
+// Wokwi ne propose pas de module GPS : chaque capteur « lit » ici sa position, selon son
+// DEVICE_ID. Avec un vrai module (ex. NEO-6M), seule la fonction readGps() changerait.
+// Coordonnées approximatives, autour de la forêt d'Aïn Draham.
+struct GpsPosition { const char* deviceId; double lat; double lng; };
+const GpsPosition GPS_POSITIONS[] = {
+  {"esp32-nord", 36.7950, 8.6900},
+  {"esp32-sud",  36.7600, 8.6850},
+  {"esp32-est",  36.7770, 8.7200},
+};
+
 // ---------- Configuration ----------
 const char* WIFI_SSID   = "Wokwi-GUEST";
 const char* WIFI_PASS   = "";
@@ -136,6 +147,18 @@ float readSmokePercent(int raw) {
   return constrain((raw - gasBaseline) * 100.0 / range, 0.0, 100.0);
 }
 
+// Renvoie false si aucune position n'est connue pour ce capteur (comme un GPS sans signal).
+bool readGps(double& lat, double& lng) {
+  for (const GpsPosition& p : GPS_POSITIONS) {
+    if (strcmp(p.deviceId, DEVICE_ID) == 0) {
+      lat = p.lat;
+      lng = p.lng;
+      return true;
+    }
+  }
+  return false;
+}
+
 void onMqttMessage(char* topic, byte* payload, unsigned int length) {
   JsonDocument doc;
   if (deserializeJson(doc, payload, length)) return;
@@ -218,6 +241,11 @@ void loop() {
   doc["smoke"]       = round(smoke * 10) / 10.0;
   doc["flame"]       = flame;
   doc["wind"]        = round(wind * 10) / 10.0;
+  double lat, lng;
+  if (readGps(lat, lng)) {
+    doc["lat"] = lat;
+    doc["lng"] = lng;
+  }
   char buffer[200];
   serializeJson(doc, buffer);
   mqtt.publish(topicData, buffer);

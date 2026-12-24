@@ -21,6 +21,7 @@ class LocalStorage:
         self._measurements: deque[dict] = deque(maxlen=max_items)
         self._alerts: deque[dict] = deque(maxlen=max_items)
         self._devices: dict[str, dict] = {}
+        self._history: dict[tuple[str, str], dict[str, dict]] = {}  # (capteur, heure) -> minutes
         self._lock = threading.Lock()
 
     def save_measurement(self, data: dict) -> dict:
@@ -40,9 +41,10 @@ class LocalStorage:
             self._alerts.append(data)
             return data
 
-    def get_alerts(self, limit: int = 50) -> list[dict]:
+    def get_alerts(self, limit: int = 50, device_id: str | None = None) -> list[dict]:
         with self._lock:
-            return list(reversed(list(self._alerts)[-limit:]))
+            items = [a for a in self._alerts if device_id in (None, a["device_id"])]
+        return list(reversed(items[-limit:]))
 
     def save_device(self, data: dict) -> None:
         with self._lock:
@@ -51,6 +53,15 @@ class LocalStorage:
     def load_devices(self) -> list[dict]:
         with self._lock:
             return [dict(d) for d in self._devices.values()]
+
+    def save_history(self, device_id: str, hour: str, minute: str, point: dict) -> None:
+        with self._lock:
+            self._history.setdefault((device_id, hour), {})[minute] = point
+
+    def load_history(self, device_id: str, hours: list[str]) -> dict[str, dict[str, dict]]:
+        """{heure: {minute: résumé}} pour chaque heure demandée (vide s'il n'y a rien)."""
+        with self._lock:
+            return {h: dict(self._history.get((device_id, h), {})) for h in hours}
 
 
 class FirebaseStorage(LocalStorage):
@@ -97,6 +108,29 @@ class FirebaseStorage(LocalStorage):
 
     def load_devices(self) -> list[dict]:
         return [{**doc.to_dict(), "id": doc.id} for doc in self._db.collection("devices").stream()]
+
+    def _history_ref(self, device_id: str, hour: str):
+        return self._db.collection("history").document(f"{device_id}_{hour}")
+
+    def save_history(self, device_id: str, hour: str, minute: str, point: dict) -> None:
+        self.load_history(device_id, [hour])  # après un redémarrage : garder le début de l'heure
+        # merge : ajoute cette minute sans effacer les autres
+        self._history_ref(device_id, hour).set(
+            {"device_id": device_id, "hour": hour, "minutes": {minute: point}}, merge=True
+        )
+        super().save_history(device_id, hour, minute, point)
+
+    def load_history(self, device_id: str, hours: list[str]) -> dict[str, dict[str, dict]]:
+        with self._lock:
+            missing = [h for h in hours if (device_id, h) not in self._history]
+        if missing:
+            # Chaque heure n'est lue qu'une fois dans Firestore, puis reste en mémoire
+            docs = self._db.get_all([self._history_ref(device_id, h) for h in missing])
+            found = {d.id: d.to_dict()["minutes"] for d in docs if d.exists}
+            with self._lock:
+                for h in missing:
+                    self._history.setdefault((device_id, h), found.get(f"{device_id}_{h}", {}))
+        return super().load_history(device_id, hours)
 
 
 def create_storage():

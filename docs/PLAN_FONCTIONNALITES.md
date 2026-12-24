@@ -18,9 +18,9 @@ Légende : ⬜ à faire · 🔄 en cours · ✅ terminé
 | **B. Réseau de capteurs** | J4 | ✅ Fiche capteur (collection `devices`) | serveur, Firebase, dashboard |
 | | J5 | ✅ Plusieurs ESP32 (zones nord, sud, est) | IoT, serveur |
 | | J6 | ✅ Détection de capteur hors ligne | serveur, Firebase, dashboard |
-| **C. Dashboard** | J7 | ⬜ Carte interactive de la forêt | dashboard |
-| | J8 | ⬜ Page de détail d'un capteur | dashboard, serveur |
-| | J9 | ⬜ Alerte visuelle (écran rouge) et sonore | dashboard |
+| **C. Dashboard** | J7 | 🔄 Carte interactive de la forêt | dashboard |
+| | J8 | 🔄 Page de détail d'un capteur | dashboard, serveur |
+| | J9 | 🔄 Alerte visuelle (écran rouge) et sonore | dashboard |
 | **D. Gestion des alertes** | J10 | ⬜ Suivi des alertes : nouvelle → vue → traitée + commentaire | serveur, Firebase, dashboard |
 | | J11 | ⬜ Notifications Telegram et e-mail | serveur |
 | | J12 | ⬜ Commandes à distance vers l'ESP32 | IoT, serveur, dashboard |
@@ -150,7 +150,7 @@ flamme fait passer le risque à **élevé** avec la LED rouge et le buzzer.
 
 | Couche | Tâches |
 |--------|--------|
-| Dashboard | Installer `leaflet` et `react-leaflet`. Fond de carte OpenStreetMap. Un marqueur par capteur (coordonnées GPS des fiches), coloré selon le risque : vert, jaune, rouge, ou gris si hors ligne. Au clic, une bulle avec les dernières valeurs et un lien vers la page du capteur. Zone rouge clignotante autour d'un capteur en alerte. |
+| Dashboard | Installer `leaflet` et `react-leaflet`. Fond de carte OpenStreetMap. Un marqueur par capteur (coordonnées GPS des fiches), coloré selon le risque : vert, jaune, rouge, ou gris si hors ligne. Position envoyée par le GPS du capteur (simulé dans `sketch.ino`, car Wokwi n'a pas de module GPS). Au clic, une barre latérale avec les mesures en direct, l'emplacement, la courbe, les alertes et un lien vers la page du capteur. Vue plan ou satellite. Zone rouge clignotante autour d'un capteur en alerte. |
 
 **Terminé quand** : la carte se met à jour en direct pendant le scénario « feu au sud ».
 
@@ -161,7 +161,7 @@ flamme fait passer le risque à **élevé** avec la LED rouge et le buzzer.
 | Couche | Tâches |
 |--------|--------|
 | Dashboard | Installer `react-router-dom`. Page `/capteurs/:id` : fiche (nom, zone, GPS, date d'installation, état), courbes de ce capteur seul, ses alertes, choix de la période (1 h / 24 h / 7 jours). |
-| Serveur | Paramètre `since` sur `/api/measurements`. Pour les périodes longues, relire Firestore : créer alors l'index demandé (`device_id` + `timestamp`). |
+| Serveur | Route `/api/devices/{id}/history?period=1h` (ou `24h`, `7d`) : résumé par minute, rangé dans la collection `history` (un document par capteur et par heure) pour économiser les lectures Firestore. |
 
 **Terminé quand** : un clic sur un capteur (carte ou liste) ouvre sa page avec ses propres données.
 

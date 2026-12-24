@@ -99,3 +99,16 @@ def test_mqtt_devices_are_not_blamed_when_server_lost_mqtt():
     assert client.get("/api/devices/mqtt-node").json()["status"] == "en ligne"
     registry.mark_offline(now=later(40), mqtt_ready=True)
     assert client.get("/api/devices/mqtt-node").json()["status"] == "hors ligne"
+
+
+def test_gps_position_is_copied_to_device():
+    send("gps-node")
+    assert client.get("/api/devices/gps-node").json()["lat"] is None
+    send("gps-node", lat=36.795, lng=8.69)
+    assert client.get("/api/devices/gps-node").json()["lat"] == 36.795
+    send("gps-node", lat=36.79505, lng=8.69)  # 5 m : simple imprécision du GPS
+    assert client.get("/api/devices/gps-node").json()["lat"] == 36.795
+    send("gps-node", lat=36.80, lng=8.69)  # 550 m : le capteur a été déplacé
+    assert client.get("/api/devices/gps-node").json()["lat"] == 36.80
+    send("gps-node")  # mesure sans GPS : on garde la dernière position connue
+    assert client.get("/api/devices/gps-node").json()["lat"] == 36.80

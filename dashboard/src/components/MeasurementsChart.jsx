@@ -2,14 +2,14 @@ import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, X
 
 const time = (iso) => new Date(iso).toLocaleTimeString('fr-FR')
 
-export default function MeasurementsChart({ measurements }) {
+export default function MeasurementsChart({ measurements, height = 300 }) {
   // L'API renvoie le plus récent en premier : on remet dans l'ordre chronologique
   const data = [...measurements].reverse().map((m) => ({ ...m, time: time(m.timestamp) }))
 
   if (data.length === 0) return <p className="empty">Aucune donnée pour le moment.</p>
 
   return (
-    <ResponsiveContainer width="100%" height={300}>
+    <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: -8 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" />
         <XAxis dataKey="time" tick={{ fontSize: 12 }} minTickGap={24} />

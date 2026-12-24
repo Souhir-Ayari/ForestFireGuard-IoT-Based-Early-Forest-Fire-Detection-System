@@ -58,3 +58,7 @@ en 3 h 30 environ. Arrêter les simulateurs après les tests.
 }
 ```
 `last_seen` n'est écrit qu'une fois par minute environ, pour économiser les écritures.
+`lat` et `lng` sont mis à jour par le GPS du capteur, s'il s'est déplacé de plus de 20 m.
+
+`history` (un document par capteur et par heure, ex. `esp32-sud_2026122415`, heure UTC) : un résumé par
+minute, utilisé pour les courbes 1 h / 24 h / 7 jours. La fumée et le risque y sont des maximums.

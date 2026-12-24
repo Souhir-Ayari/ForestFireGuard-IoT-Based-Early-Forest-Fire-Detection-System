@@ -5,12 +5,14 @@ mesure (toutes les 2 s) : on ne l'écrit dans la base qu'une fois par minute, po
 épuiser le quota gratuit d'écritures de Firestore.
 """
 import logging
+import math
 import threading
 import time
 from datetime import datetime, timedelta, timezone
 
 from . import config
 from .database import storage
+from .history import history
 
 log = logging.getLogger(__name__)
 
@@ -20,9 +22,19 @@ MAINTENANCE = "maintenance"
 
 SAVE_LAST_SEEN_EVERY = timedelta(seconds=60)
 
+# Un GPS immobile varie de quelques mètres : en dessous de ce seuil, le capteur n'a pas bougé
+GPS_MIN_MOVE_M = 20
+
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _distance_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Distance approchée en mètres, suffisante à l'échelle d'une forêt."""
+    dy = (lat2 - lat1) * 111_320
+    dx = (lng2 - lng1) * 111_320 * math.cos(math.radians(lat1))
+    return math.hypot(dx, dy)
 
 
 class DeviceRegistry:
@@ -100,10 +112,23 @@ class DeviceRegistry:
                 device["status"] = ONLINE
                 must_save = True
                 log.info("Capteur %s en ligne", device_id)
+            must_save = self._update_position(device, measurement) or must_save
             device["last_seen"] = measurement["timestamp"]
             saved_at = self._saved_at.get(device_id)
             if must_save or saved_at is None or _now() - saved_at >= SAVE_LAST_SEEN_EVERY:
                 self._save(device)
+
+    @staticmethod
+    def _update_position(device: dict, measurement: dict) -> bool:
+        """Recopie la position GPS du capteur dans sa fiche. Renvoie vrai si elle a changé."""
+        lat, lng = measurement.get("lat"), measurement.get("lng")
+        if lat is None or lng is None:
+            return False
+        known = device["lat"] is not None and device["lng"] is not None
+        if known and _distance_m(device["lat"], device["lng"], lat, lng) < GPS_MIN_MOVE_M:
+            return False
+        device["lat"], device["lng"] = lat, lng
+        return True
 
     @staticmethod
     def _is_silent(device: dict, now: datetime) -> bool:
@@ -182,6 +207,7 @@ class OfflineMonitor:
             return
         while True:
             try:
+                history.flush(now=_now())
                 self._registry.mark_offline(mqtt_ready=self._mqtt_ready())
             except Exception:
                 log.exception("Erreur pendant la vérification des capteurs")

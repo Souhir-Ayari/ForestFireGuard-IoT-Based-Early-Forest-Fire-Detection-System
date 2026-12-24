@@ -17,6 +17,8 @@ class MeasurementIn(BaseModel):
     smoke: float = Field(ge=0, le=100, description="Niveau de fumée/gaz en % (MQ-2)")
     flame: bool = Field(default=False, description="Flamme détectée par le capteur infrarouge")
     wind: float = Field(default=0, ge=0, le=100, description="Vitesse du vent en km/h (anémomètre)")
+    lat: float | None = Field(default=None, ge=-90, le=90, description="Latitude (GPS)")
+    lng: float | None = Field(default=None, ge=-180, le=180, description="Longitude (GPS)")
 
 
 class Risk(BaseModel):
@@ -76,3 +78,18 @@ class DeviceOut(DeviceIn):
     configured: bool  # faux : fiche créée automatiquement, à compléter
     last_seen: str | None = None
     last_measurement: MeasurementOut | None = None
+
+
+Period = Literal["1h", "24h", "7d"]
+
+
+class HistoryPoint(BaseModel):
+    """Résumé des mesures d'un intervalle. Champs vides : aucune mesure pendant cet intervalle."""
+
+    timestamp: str  # début de l'intervalle
+    temperature: float | None = None
+    humidity: float | None = None
+    wind: float | None = None
+    smoke: float | None = None  # maximum de l'intervalle
+    flame: bool | None = None
+    risk_level: int | None = None  # maximum de l'intervalle
