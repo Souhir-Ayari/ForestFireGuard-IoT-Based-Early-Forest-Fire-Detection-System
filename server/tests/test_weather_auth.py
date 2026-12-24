@@ -71,7 +71,7 @@ def secured(monkeypatch, tmp_path):
     def verify(token, **_):
         if token == "faux":
             raise firebase_auth.InvalidIdTokenError("jeton invalide")
-        return {"email": f"{token}@ffg.test", **({"role": token} if token != "sans-role" else {})}
+        return {"uid": f"uid-{token}", "email": f"{token}@ffg.test", **({"role": token} if token != "sans-role" else {})}
 
     monkeypatch.setattr(config, "AUTH_ENABLED", True)
     monkeypatch.setattr(config, "FIREBASE_WEB_API_KEY", "cle-web")
@@ -122,3 +122,25 @@ def test_local_scripts_use_the_key_file(secured):
 def test_server_refuses_to_start_without_firebase(secured):
     with pytest.raises(RuntimeError):
         auth.check_configuration(SimpleNamespace(name="local"))
+
+
+# --- Page Administration ---
+
+def test_role_change_applies_immediately(secured, monkeypatch):
+    monkeypatch.setattr(auth.accounts, "_roles", {})
+    saved = {}
+    monkeypatch.setattr(firebase_auth, "get_user", lambda uid: SimpleNamespace(
+        uid=uid, email="garde@ffg.test", custom_claims={"role": "garde"}))
+    monkeypatch.setattr(firebase_auth, "set_custom_user_claims", saved.__setitem__)
+    url = "/api/users/uid-garde/role"
+
+    assert client.get("/api/users", headers=as_("garde")).status_code == 403
+    assert client.put(url, json={"role": "admin"}, headers=as_("garde")).status_code == 403
+    assert client.put("/api/users/uid-admin/role", json={"role": None}, headers=as_("admin")).status_code == 409
+    assert client.put(url, json={"role": "chef"}, headers=as_("admin")).status_code == 422
+    assert client.put(url, json={}, headers=as_("admin")).status_code == 422
+
+    assert client.put(url, json={"role": None}, headers=as_("admin")).json()["role"] is None
+    assert saved == {"uid-garde": {"role": None}}
+    # Le jeton du garde dit encore « garde », mais l'accès est déjà retiré
+    assert client.get("/api/devices", headers=as_("garde")).status_code == 403

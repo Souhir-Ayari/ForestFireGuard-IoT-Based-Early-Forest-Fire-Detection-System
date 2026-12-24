@@ -4,6 +4,7 @@ import { logout } from './auth'
 import AlarmBanner from './components/AlarmBanner'
 import useAlarm from './hooks/useAlarm'
 import usePolling from './hooks/usePolling'
+import AdminPage from './pages/AdminPage'
 import DevicePage from './pages/DevicePage'
 import HomePage from './pages/HomePage'
 import { useUser } from './user'
@@ -52,6 +53,7 @@ export default function App() {
           ) : (
             <span className="pill">Connexion…</span>
           )}
+          {user.role === 'admin' && <Link to="/administration" className="pill">⚙️ Administration</Link>}
           {user.email && (
             <>
               <span className="pill">👤 {user.email} ({user.role})</span>
@@ -64,6 +66,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage devices={devices ?? []} alerts={alerts} names={names} />} />
         <Route path="/capteurs/:id" element={<DevicePage devices={devices} names={names} />} />
+        <Route path="/administration" element={<AdminPage devices={devices ?? []} />} />
         <Route path="*" element={<p className="empty">Page inconnue. <Link to="/">Retour à l'accueil</Link></p>} />
       </Routes>
     </div>

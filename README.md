@@ -137,6 +137,8 @@ cd server && python -m pytest -q
 | PATCH | `/api/alerts/{id}` | suivi : `{"status": "vue"}` ou `{"status": "traitée", "comment": "..."}` |
 | POST | `/api/devices/{id}/commands` | commande à l'ESP32 : `silence`, `test`, `interval` (avec `value`, 1 à 20 s), `reboot` |
 | GET | `/api/devices/{id}/weather` | météo officielle au même endroit, et écart avec le capteur |
+| GET | `/api/users` | comptes et rôles (admin) |
+| PUT | `/api/users/{uid}/role` | changer un rôle : `admin`, `garde` ou `null` (admin) |
 | GET | `/api/me` | utilisateur connecté et son rôle |
 | GET | `/api/devices`, `/api/devices/{id}` | fiches des capteurs, état et dernière mesure |
 | POST | `/api/devices` | créer une fiche `{id, name, zone, lat, lng}` |

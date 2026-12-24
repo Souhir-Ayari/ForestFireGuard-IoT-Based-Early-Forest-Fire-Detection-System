@@ -24,8 +24,8 @@ Légende : ⬜ à faire · 🔄 en cours · ⏸️ codé, à tester plus tard ·
 | **D. Gestion des alertes** | J10 | ✅ Suivi des alertes : nouvelle → vue → traitée + commentaire | serveur, Firebase, dashboard |
 | | J11 | ⏸️ Notifications Telegram et e-mail | serveur |
 | | J12 | ✅ Commandes à distance vers l'ESP32 | IoT, serveur, dashboard |
-| **E. Données externes** | J13 | 🔄 Météo réelle (OpenWeatherMap) comparée aux capteurs | serveur, dashboard |
-| **F. Sécurité** | J14 | 🔄 Authentification (Firebase Authentication) | serveur, dashboard |
+| **E. Données externes** | J13 | ✅ Météo réelle (Open-Meteo) comparée aux capteurs | serveur, dashboard |
+| **F. Sécurité** | J14 | ✅ Authentification (Firebase Authentication) + page Administration | serveur, dashboard |
 | **G. Intelligence artificielle** | J15 | ⬜ Collecte et étiquetage de vraies données | serveur, Firebase |
 | | J16 | ⬜ Nouveau modèle IA (5 capteurs) + comparaison | serveur |
 | **H. Finalisation** | J17 | ⬜ Évaluation des scénarios | tout |

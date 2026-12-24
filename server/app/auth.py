@@ -14,6 +14,7 @@ from fastapi import Depends, Header, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from . import config
+from .accounts import accounts
 from .models import User
 
 log = logging.getLogger(__name__)
@@ -69,9 +70,10 @@ def current_user(
     except (ValueError, exceptions.FirebaseError) as exc:
         log.warning("Jeton refusé : %s", type(exc).__name__)
         raise HTTPException(401, "Session invalide ou expirée, reconnecte-toi") from None
-    if claims.get("role") not in ROLES:
+    role = accounts.role(claims)
+    if role not in ROLES:
         raise HTTPException(403, "Ce compte n'a pas de rôle : demande à l'administrateur")
-    return User(email=claims.get("email"), role=claims["role"])
+    return User(uid=claims.get("uid"), email=claims.get("email"), role=role)
 
 
 def require_admin(user: User = Depends(current_user)) -> User:

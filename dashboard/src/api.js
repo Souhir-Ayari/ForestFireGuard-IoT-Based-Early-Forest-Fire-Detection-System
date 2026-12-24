@@ -43,3 +43,7 @@ export const updateAlert = (alertId, changes) =>
   send('PATCH', `/api/alerts/${encodeURIComponent(alertId)}`, changes)
 export const sendCommand = (deviceId, command, value) =>
   send('POST', `/api/devices/${encodeURIComponent(deviceId)}/commands`, { command, value })
+export const updateDevice = (deviceId, changes) =>
+  send('PUT', `/api/devices/${encodeURIComponent(deviceId)}`, changes)
+export const fetchAccounts = () => get('/api/users')
+export const updateRole = (uid, role) => send('PUT', `/api/users/${encodeURIComponent(uid)}/role`, { role })

@@ -1,4 +1,4 @@
-"""Crée (ou met à jour) les fiches des 3 capteurs de démonstration : nord, sud, est.
+"""Crée (ou complète) les fiches des 3 capteurs de démonstration : nord, sud, est.
 
 Le serveur doit être lancé. Les coordonnées sont approximatives, autour de la forêt
 d'Aïn Draham (nord-ouest de la Tunisie).
@@ -33,6 +33,11 @@ def main() -> None:
             r = requests.post(url, json=device, headers=headers, timeout=15)
             action = "créée"
             if r.status_code == 409:  # la fiche existe déjà
+                current = requests.get(f"{url}/{device['id']}", headers=headers, timeout=15)
+                current.raise_for_status()
+                if current.json()["configured"]:  # ne pas effacer les changements de l'admin
+                    print(f"Fiche déjà configurée : {current.json()['name']} ({device['id']})")
+                    continue
                 r = requests.put(f"{url}/{device['id']}", json=device, headers=headers, timeout=15)
                 action = "mise à jour"
             r.raise_for_status()

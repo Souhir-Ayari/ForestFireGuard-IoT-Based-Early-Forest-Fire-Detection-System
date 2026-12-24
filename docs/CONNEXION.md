@@ -29,8 +29,9 @@ La Clé API Web est publique : elle identifie le projet et ne donne aucun droit.
 
 - Le dashboard envoie le jeton Firebase avec chaque appel, et le serveur le vérifie. Le rôle est écrit dans le
   compte Firebase : l'utilisateur ne peut pas le modifier.
-- Changer un mot de passe ou un rôle : relancer `7_creer_compte.bat` avec la même adresse. Un nouveau rôle
-  s'applique après une reconnexion (au plus tard au bout d'une heure).
+- Changer un rôle : page **Administration** du dashboard (admin). L'effet est immédiat côté serveur ; la personne
+  recharge sa page pour voir le bon affichage.
+- Changer un mot de passe : relancer `7_creer_compte.bat` avec la même adresse et le même rôle.
 - Les scripts lancés sur le PC du serveur (simulateur, fiches) utilisent la clé temporaire `server/.local_key`,
   recréée à chaque démarrage et ignorée par Git.
 - Les mesures MQTT de l'ESP32 ne passent pas par cette connexion : le broker public reste non sécurisé.

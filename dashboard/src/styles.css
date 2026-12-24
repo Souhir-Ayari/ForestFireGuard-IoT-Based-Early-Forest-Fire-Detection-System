@@ -219,3 +219,12 @@ th { color: var(--muted); font-weight: 500; }
   color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
 }
 .login .button { margin-top: 14px; padding: 8px 16px; }
+
+/* Page Administration */
+a.pill { text-decoration: none; }
+.admin-table input, .admin-table select {
+  font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px;
+}
+.row-actions { display: flex; align-items: center; gap: 8px; }
+.row-actions .error-text { margin: 0; }

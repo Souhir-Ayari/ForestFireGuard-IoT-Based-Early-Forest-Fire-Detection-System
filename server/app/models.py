@@ -146,6 +146,20 @@ class WeatherOut(BaseModel):
     abnormal_heat: bool
 
 
+Role = Literal["admin", "garde"]
+
+
 class User(BaseModel):
+    uid: str | None = None
     email: str | None = None
-    role: Literal["admin", "garde"]
+    role: Role
+
+
+class AccountOut(BaseModel):
+    uid: str
+    email: str | None = None
+    role: Role | None = None  # vide : aucun accès
+
+
+class RoleUpdate(BaseModel):
+    role: Role | None

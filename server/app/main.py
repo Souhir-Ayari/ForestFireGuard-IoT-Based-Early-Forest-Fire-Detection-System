@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config, notifications
+from .accounts import accounts
 from .alerts import update_alert
 from .auth import check_configuration, current_user, require_admin
 from .commands import commands
@@ -17,8 +18,9 @@ from .database import storage
 from .devices import OfflineMonitor, registry
 from .history import history
 from .models import (
-    Alert, AlertStatus, AlertUpdate, CommandIn, CommandOut, DeviceIn, DeviceOut, DeviceUpdate,
-    HistoryPoint, MeasurementIn, MeasurementOut, Period, User, WeatherOut,
+    AccountOut, Alert, AlertStatus, AlertUpdate, CommandIn, CommandOut, DeviceIn, DeviceOut, DeviceUpdate,
+    HistoryPoint, MeasurementIn, MeasurementOut, Period, RoleUpdate, User,
+    WeatherOut,
 )
 from .mqtt_client import bridge
 from .risk import risk_model
@@ -199,6 +201,29 @@ def device_weather(device_id: str):
     if current is None:
         raise HTTPException(503, "Météo pas encore disponible, nouvel essai dans une minute")
     return compare(current, device)
+
+
+@router.get("/api/users", response_model=list[AccountOut], dependencies=ADMIN_ONLY)
+def list_accounts():
+    if not config.AUTH_ENABLED:
+        raise HTTPException(409, "La connexion est désactivée (AUTH_ENABLED=false)")
+    return accounts.list()
+
+
+@router.put("/api/users/{uid}/role", response_model=AccountOut)
+def change_role(uid: str, change: RoleUpdate, user: User = Depends(require_admin)):
+    """Change le rôle d'un compte. Rôle vide : le compte n'a plus accès au dashboard."""
+    if not config.AUTH_ENABLED:
+        raise HTTPException(409, "La connexion est désactivée (AUTH_ENABLED=false)")
+    if uid == user.uid:
+        raise HTTPException(409, "Tu ne peux pas changer ton propre rôle")
+
+    from firebase_admin import auth
+
+    try:
+        return accounts.set_role(uid, change.role)
+    except auth.UserNotFoundError:
+        raise HTTPException(404, "Compte inconnu") from None
 
 
 app.include_router(router)
