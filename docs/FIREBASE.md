@@ -62,3 +62,7 @@ en 3 h 30 environ. Arrêter les simulateurs après les tests.
 
 `history` (un document par capteur et par heure, ex. `esp32-sud_2026122415`, heure UTC) : un résumé par
 minute, utilisé pour les courbes 1 h / 24 h / 7 jours. La fumée et le risque y sont des maximums.
+
+Chaque alerte contient aussi `status` (`nouvelle`, `vue` ou `traitée`), `comment` et `updated_at`.
+
+`commands` : commandes envoyées aux ESP32 (`command`, `value`, `status` : `envoyée`, `exécutée` ou `refusée`).

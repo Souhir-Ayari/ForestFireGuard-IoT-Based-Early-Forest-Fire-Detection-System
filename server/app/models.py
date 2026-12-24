@@ -2,7 +2,7 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 # Sert aussi d'identifiant de document Firestore et de topic MQTT : pas de « / » ni d'espace
 DEVICE_ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_-]*$"
@@ -34,6 +34,9 @@ class MeasurementOut(MeasurementIn):
     risk: Risk
 
 
+AlertStatus = Literal["nouvelle", "vue", "traitée"]
+
+
 class Alert(BaseModel):
     id: str | None = None
     type: Literal["risque", "hors_ligne"] = "risque"
@@ -47,6 +50,41 @@ class Alert(BaseModel):
     smoke: float | None = None
     flame: bool = False
     wind: float = 0
+    status: AlertStatus = "nouvelle"
+    comment: str | None = None
+    updated_at: str | None = None
+
+
+class AlertUpdate(BaseModel):
+    status: AlertStatus
+    comment: str | None = Field(default=None, max_length=500)
+
+
+# Au-delà de 20 s, un capteur en bonne santé finirait par être déclaré « hors ligne »
+INTERVAL_MIN_S, INTERVAL_MAX_S = 1, 20
+
+
+class CommandIn(BaseModel):
+    """Commande pour l'ESP32. `value` ne sert qu'à `interval` (secondes entre deux mesures)."""
+
+    command: Literal["silence", "interval", "test", "reboot"]
+    value: int | None = None
+
+    @model_validator(mode="after")
+    def check_value(self):
+        if self.command != "interval":
+            self.value = None
+        elif self.value is None or not INTERVAL_MIN_S <= self.value <= INTERVAL_MAX_S:
+            raise ValueError(f"interval : valeur entre {INTERVAL_MIN_S} et {INTERVAL_MAX_S} s")
+        return self
+
+
+class CommandOut(CommandIn):
+    id: str
+    device_id: str
+    status: Literal["envoyée", "exécutée", "refusée"]
+    sent_at: str
+    ack_at: str | None = None
 
 
 class DeviceIn(BaseModel):
@@ -78,6 +116,7 @@ class DeviceOut(DeviceIn):
     configured: bool  # faux : fiche créée automatiquement, à compléter
     last_seen: str | None = None
     last_measurement: MeasurementOut | None = None
+    last_command: CommandOut | None = None
 
 
 Period = Literal["1h", "24h", "7d"]

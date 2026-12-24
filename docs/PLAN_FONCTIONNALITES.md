@@ -21,9 +21,9 @@ Légende : ⬜ à faire · 🔄 en cours · ✅ terminé
 | **C. Dashboard** | J7 | ✅ Carte interactive de la forêt | dashboard |
 | | J8 | ✅ Page de détail d'un capteur | dashboard, serveur |
 | | J9 | ✅ Alerte visuelle (écran rouge) et sonore | dashboard |
-| **D. Gestion des alertes** | J10 | ⬜ Suivi des alertes : nouvelle → vue → traitée + commentaire | serveur, Firebase, dashboard |
-| | J11 | ⬜ Notifications Telegram et e-mail | serveur |
-| | J12 | ⬜ Commandes à distance vers l'ESP32 | IoT, serveur, dashboard |
+| **D. Gestion des alertes** | J10 | 🔄 Suivi des alertes : nouvelle → vue → traitée + commentaire | serveur, Firebase, dashboard |
+| | J11 | 🔄 Notifications Telegram et e-mail | serveur |
+| | J12 | 🔄 Commandes à distance vers l'ESP32 | IoT, serveur, dashboard |
 | **E. Données externes** | J13 | ⬜ Météo réelle (OpenWeatherMap) comparée aux capteurs | serveur, dashboard |
 | **F. Sécurité** | J14 | ⬜ Authentification (Firebase Authentication) | serveur, dashboard |
 | **G. Intelligence artificielle** | J15 | ⬜ Collecte et étiquetage de vraies données | serveur, Firebase |

@@ -9,12 +9,15 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import config
+from . import config, notifications
+from .alerts import update_alert
+from .commands import commands
 from .database import storage
 from .devices import OfflineMonitor, registry
 from .history import history
 from .models import (
-    Alert, DeviceIn, DeviceOut, DeviceUpdate, HistoryPoint, MeasurementIn, MeasurementOut, Period,
+    Alert, AlertStatus, AlertUpdate, CommandIn, CommandOut, DeviceIn, DeviceOut, DeviceUpdate,
+    HistoryPoint, MeasurementIn, MeasurementOut, Period,
 )
 from .mqtt_client import bridge
 from .risk import risk_model
@@ -64,6 +67,10 @@ def health():
             "topic_base": config.MQTT_TOPIC_BASE,
         },
         "ai_model_loaded": risk_model.model is not None,
+        "notifications": {
+            "telegram": notifications.telegram_enabled(),
+            "email": notifications.email_enabled(),
+        },
     }
 
 
@@ -87,8 +94,21 @@ def latest_measurement(device_id: str | None = None):
 
 
 @app.get("/api/alerts", response_model=list[Alert])
-def list_alerts(limit: int = Query(50, ge=1, le=500), device_id: str | None = None):
-    return storage.get_alerts(limit, device_id)
+def list_alerts(
+    limit: int = Query(50, ge=1, le=500),
+    device_id: str | None = None,
+    status: AlertStatus | None = None,
+):
+    return storage.get_alerts(limit, device_id, status)
+
+
+@app.patch("/api/alerts/{alert_id}", response_model=Alert)
+def follow_alert(alert_id: str, changes: AlertUpdate):
+    """Suivi d'une alerte : nouvelle -> vue -> traitée, avec un commentaire facultatif."""
+    updated = update_alert(storage, alert_id, changes.model_dump(exclude_none=True))
+    if updated is None:
+        raise HTTPException(404, "Alerte inconnue ou trop ancienne")
+    return updated
 
 
 @app.get("/api/devices", response_model=list[DeviceOut])
@@ -127,3 +147,15 @@ def device_history(device_id: str, period: Period = "1h"):
     if registry.get(device_id) is None:
         raise HTTPException(404, "Capteur inconnu")
     return history.read(device_id, period)
+
+
+@app.post("/api/devices/{device_id}/commands", response_model=CommandOut, status_code=202)
+def send_command(device_id: str, command: CommandIn):
+    """Envoie une commande à l'ESP32. Sa confirmation apparaît dans `last_command` du capteur."""
+    if registry.get(device_id) is None:
+        raise HTTPException(404, "Capteur inconnu")
+    if not registry.listens_to_mqtt(device_id):
+        raise HTTPException(409, "Capteur simulé par un script : il ne reçoit pas de commande")
+    if bridge is None or not bridge.connected:
+        raise HTTPException(503, "Serveur non connecté à MQTT")
+    return commands.send(bridge, device_id, command.command, command.value)

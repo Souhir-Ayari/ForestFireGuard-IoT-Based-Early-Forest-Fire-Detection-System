@@ -117,7 +117,7 @@ le **DHT22** (température/humidité), le **capteur de gaz MQ-2** (fumée) et le
 et tourner le **potentiomètre « anémomètre »** pour régler la vitesse du vent.
 Les LEDs et le buzzer suivent le niveau de risque. L'**écran LCD** affiche les mesures (deux pages en
 alternance) et le risque : `Risque: ...` si le serveur répond, `HorsLigne:...` s'il ne répond plus depuis
-10 s (l'ESP32 applique alors ses règles locales).
+une douzaine de secondes (l'ESP32 applique alors ses règles locales).
 
 ## Tests
 
@@ -134,6 +134,8 @@ cd server && python -m pytest -q
 | GET | `/api/measurements?limit=50&device_id=` | historique (plus récent en premier) |
 | GET | `/api/measurements/latest` | dernière mesure |
 | GET | `/api/alerts?limit=50` | historique des alertes (type `risque` ou `hors_ligne`) |
+| PATCH | `/api/alerts/{id}` | suivi : `{"status": "vue"}` ou `{"status": "traitée", "comment": "..."}` |
+| POST | `/api/devices/{id}/commands` | commande à l'ESP32 : `silence`, `test`, `interval` (avec `value`, 1 à 20 s), `reboot` |
 | GET | `/api/devices`, `/api/devices/{id}` | fiches des capteurs, état et dernière mesure |
 | POST | `/api/devices` | créer une fiche `{id, name, zone, lat, lng}` |
 | GET | `/api/devices/{id}/history?period=24h` | courbe résumée (`1h`, `24h` ou `7d`) |
@@ -149,12 +151,14 @@ alors sur la carte. Wokwi n'a pas de module GPS : la position est simulée par `
 
 - `server/.env` : broker MQTT, topic, Firebase, modèle IA (voir `.env.example`).
 - `iot/wokwi/sketch.ino` : `TOPIC_BASE` **doit être identique** à `MQTT_TOPIC_BASE` du serveur.
+- Notifications Telegram et e-mail : voir [`docs/NOTIFICATIONS.md`](docs/NOTIFICATIONS.md).
 - Firebase : voir [`docs/FIREBASE.md`](docs/FIREBASE.md). Sans clé, le serveur garde les données en mémoire.
 
 ## Limites
 
 Prototype pédagogique (preuve de concept) : le modèle est entraîné sur des données synthétiques
-et le broker MQTT public n'est pas sécurisé. Une validation avec des capteurs réels serait
+et le broker MQTT public n'est pas sécurisé : quelqu'un qui connaît le préfixe des topics pourrait lire les
+mesures ou envoyer une commande à l'ESP32. Un vrai déploiement utiliserait un broker privé avec mot de passe et TLS. Une validation avec des capteurs réels serait
 nécessaire avant toute utilisation opérationnelle.
 
 ---

@@ -8,7 +8,7 @@ import HomePage from './pages/HomePage'
 
 const NO_ALERTS = []
 
-const loadAll = () => Promise.all([fetchHealth(), fetchDevices(), fetchAlerts()])
+const loadAll = () => Promise.all([fetchHealth(), fetchDevices(), fetchAlerts(null, 100)])
 
 export default function App() {
   const { data, error } = usePolling(loadAll, 2000)
@@ -37,6 +37,11 @@ export default function App() {
                 MQTT {health.mqtt.connected ? '✓' : '✗'}
               </span>
               <span className="pill">BD : {health.storage}</span>
+              {(health.notifications.telegram || health.notifications.email) && (
+                <span className="pill">
+                  📩 {[health.notifications.telegram && 'Telegram', health.notifications.email && 'E-mail'].filter(Boolean).join(' + ')}
+                </span>
+              )}
               <span className={`pill ${health.ai_model_loaded ? '' : 'pill-warn'}`}>
                 IA {health.ai_model_loaded ? '✓' : '✗'}
               </span>

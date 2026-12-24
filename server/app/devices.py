@@ -11,6 +11,8 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from . import config
+from .alerts import create_alert
+from .commands import commands
 from .database import storage
 from .history import history
 
@@ -53,7 +55,11 @@ class DeviceRegistry:
         self._saved_at[device["id"]] = _now()
 
     def _view(self, device: dict) -> dict:
-        return {**device, "last_measurement": self._last_measurement.get(device["id"])}
+        return {
+            **device,
+            "last_measurement": self._last_measurement.get(device["id"]),
+            "last_command": commands.last(device["id"]),
+        }
 
     def all(self) -> list[dict]:
         with self._lock:
@@ -63,6 +69,11 @@ class DeviceRegistry:
         with self._lock:
             device = self._devices.get(device_id)
             return self._view(device) if device else None
+
+    def listens_to_mqtt(self, device_id: str) -> bool:
+        """Faux pour un simulateur HTTP, qui ne peut pas recevoir de commande."""
+        with self._lock:
+            return self._via.get(device_id, "mqtt") == "mqtt"
 
     def create(self, data: dict) -> dict | None:
         """Crée une fiche. Renvoie None si elle existe déjà."""
@@ -155,7 +166,7 @@ class DeviceRegistry:
                 self._save(device)
                 alerts.append(self._offline_alert(device, now))
         for alert in alerts:
-            self._storage.save_alert(alert)
+            create_alert(self._storage, alert, self.get(alert["device_id"]))
             log.warning("ALERTE %s : %s", alert["device_id"], alert["message"])
         return alerts
 

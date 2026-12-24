@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { updateAlert } from '../api'
 
 const STORAGE_KEY = 'ffg-alarm-seen-at'
 // À l'ouverture de la page, une alerte plus ancienne ne déclenche pas l'alarme
@@ -20,7 +21,7 @@ function beep(ctx) {
   }
 }
 
-// Alarme : active tant qu'il existe une alerte élevée que l'utilisateur n'a pas marquée « vue »
+// Alarme : active tant qu'il existe une alerte élevée récente encore « nouvelle »
 export default function useAlarm(alerts) {
   const [seenAt, setSeenAt] = useState(() =>
     Math.max(Number(localStorage.getItem(STORAGE_KEY)) || 0, Date.now() - MAX_AGE_MS),
@@ -28,7 +29,9 @@ export default function useAlarm(alerts) {
   const [soundOn, setSoundOn] = useState(false)
   const audio = useRef(null)
 
-  const unseen = alerts.filter((a) => a.level === 2 && Date.parse(a.timestamp) > seenAt)
+  const unseen = alerts.filter(
+    (a) => a.level === 2 && a.status === 'nouvelle' && Date.parse(a.timestamp) > seenAt,
+  )
   const ringing = unseen.length > 0
 
   const acknowledge = useCallback(() => {
@@ -36,6 +39,10 @@ export default function useAlarm(alerts) {
     const latest = Math.max(...unseen.map((a) => Date.parse(a.timestamp)))
     localStorage.setItem(STORAGE_KEY, String(latest))
     setSeenAt(latest)
+    // L'alarme s'arrête tout de suite ici ; le statut « vue » l'arrête aussi sur les autres écrans
+    for (const a of unseen) {
+      updateAlert(a.id, { status: 'vue' }).catch((e) => console.error('Alerte non mise à jour', e))
+    }
   }, [unseen])
 
   // Le navigateur n'autorise le son qu'après un clic : c'est ce clic qui crée l'AudioContext

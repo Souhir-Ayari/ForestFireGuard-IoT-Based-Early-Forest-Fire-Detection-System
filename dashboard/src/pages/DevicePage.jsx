@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchAlerts, fetchHistory, fetchMeasurements } from '../api'
 import AlertsList from '../components/AlertsList'
+import CommandPanel from '../components/CommandPanel'
 import HistoryChart from '../components/HistoryChart'
 import HistoryTable from '../components/HistoryTable'
 import MeasurementsChart from '../components/MeasurementsChart'
@@ -79,6 +80,8 @@ export default function DevicePage({ devices, names }) {
           )}
         </div>
       </section>
+
+      <CommandPanel key={device.id} device={device} />
 
       <section className="grid">
         <div className="panel">

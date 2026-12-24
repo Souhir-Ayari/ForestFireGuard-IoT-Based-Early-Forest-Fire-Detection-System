@@ -41,10 +41,28 @@ class LocalStorage:
             self._alerts.append(data)
             return data
 
-    def get_alerts(self, limit: int = 50, device_id: str | None = None) -> list[dict]:
+    def get_alerts(
+        self, limit: int = 50, device_id: str | None = None, status: str | None = None
+    ) -> list[dict]:
         with self._lock:
-            items = [a for a in self._alerts if device_id in (None, a["device_id"])]
+            # Les alertes créées avant le suivi n'ont pas de statut : elles sont « nouvelles »
+            items = [
+                dict(a) for a in self._alerts
+                if device_id in (None, a["device_id"])
+                and status in (None, a.get("status", "nouvelle"))
+            ]
         return list(reversed(items[-limit:]))
+
+    def update_alert(self, alert_id: str, changes: dict) -> dict | None:
+        with self._lock:
+            for alert in self._alerts:
+                if alert["id"] == alert_id:
+                    alert.update(changes)
+                    return dict(alert)
+        return None
+
+    def save_command(self, data: dict) -> None:
+        """Rien à faire en local : la dernière commande est déjà gardée par CommandLog."""
 
     def save_device(self, data: dict) -> None:
         with self._lock:
@@ -102,6 +120,17 @@ class FirebaseStorage(LocalStorage):
 
     def save_alert(self, data: dict) -> dict:
         return super().save_alert(self._write("alerts", data))
+
+    def update_alert(self, alert_id: str, changes: dict) -> dict | None:
+        with self._lock:
+            known = any(a["id"] == alert_id for a in self._alerts)
+        if not known:
+            return None
+        self._db.collection("alerts").document(alert_id).set(changes, merge=True)
+        return super().update_alert(alert_id, changes)
+
+    def save_command(self, data: dict) -> None:
+        self._db.collection("commands").document(data["id"]).set(data)
 
     def save_device(self, data: dict) -> None:
         self._db.collection("devices").document(data["id"]).set(data)

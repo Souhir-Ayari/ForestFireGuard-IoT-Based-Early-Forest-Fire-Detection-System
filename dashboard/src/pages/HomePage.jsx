@@ -11,6 +11,8 @@ export default function HomePage({ devices, alerts, names }) {
   const { data: measurements } = usePolling(() => fetchMeasurements(null, 15), 2000)
   const [selectedId, setSelectedId] = useState(null)
   const closeSidebar = useCallback(() => setSelectedId(null), [])
+  const [showAll, setShowAll] = useState(false)
+  const pending = alerts.filter((a) => a.status !== 'traitée')
   const selected = devices.find((d) => d.id === selectedId)
 
   return (
@@ -39,8 +41,21 @@ export default function HomePage({ devices, alerts, names }) {
           <HistoryTable measurements={measurements ?? []} names={names} />
         </div>
         <div className="panel">
-          <h2>Alertes</h2>
-          <AlertsList alerts={alerts} names={names} tall />
+          <div className="panel-head">
+            <h2>Alertes</h2>
+            <div className="periods" role="group" aria-label="Filtre des alertes">
+              <button type="button" aria-pressed={!showAll} onClick={() => setShowAll(false)}>
+                À traiter ({pending.length})
+              </button>
+              <button type="button" aria-pressed={showAll} onClick={() => setShowAll(true)}>Toutes</button>
+            </div>
+          </div>
+          <AlertsList
+            alerts={showAll ? alerts : pending}
+            names={names}
+            tall
+            empty={showAll ? undefined : 'Aucune alerte à traiter ✅'}
+          />
         </div>
       </section>
     </>

@@ -10,6 +10,9 @@
  * et écoute le niveau de risque renvoyé par le serveur sur <TOPIC_BASE>/<DEVICE_ID>/risk.
  * Si le serveur ne répond pas, des règles locales prennent le relais.
  *
+ * Commandes à distance (dashboard) reçues sur .../cmd, confirmées sur .../cmd_ack :
+ * silence (buzzer coupé 5 min), test (toutes les LEDs 3 s), interval (1 à 20 s), reboot.
+ *
  * Calibration : au démarrage, l'ESP32 mesure l'air propre et l'état « sans flamme ».
  * Ne pas toucher aux capteurs de gaz et de flamme pendant les premières secondes.
  */
@@ -43,8 +46,11 @@ const int   MQTT_PORT   = 1883;
 // Doit correspondre à MQTT_TOPIC_BASE dans server/.env
 const char* TOPIC_BASE  = "forestfireguard/souhir-ayari";
 
-const unsigned long SEND_INTERVAL_MS  = 2000;
+unsigned long sendIntervalMs = 2000;  // modifiable à distance (commande « interval »)
 const unsigned long SERVER_TIMEOUT_MS = 10000;  // au-delà : règles locales
+
+const unsigned long SILENCE_MS  = 5UL * 60 * 1000;
+const unsigned long LED_TEST_MS = 3000;
 
 // ---------- Broches ----------
 const int DHT_PIN    = 15;
@@ -71,6 +77,8 @@ PubSubClient mqtt(wifiClient);
 
 char topicData[96];
 char topicRisk[96];
+char topicCmd[96];
+char topicAck[96];
 
 int serverLevel = -1;
 unsigned long lastServerReply = 0;
@@ -79,6 +87,11 @@ unsigned long lastSend = 0;
 int gasBaseline = 0;     // valeur brute du MQ-2 dans l'air propre (calibration)
 int flameIdleLevel = 0;  // niveau de DOUT sans flamme (calibration)
 bool buzzerOn = false;
+int currentLevel = 0;            // niveau de risque affiché par les LEDs
+bool silenced = false;           // buzzer coupé à distance
+unsigned long silencedAt = 0;
+bool ledTest = false;            // test des LEDs en cours
+unsigned long ledTestAt = 0;
 bool lcdSecondPage = false;  // la ligne 1 de l'écran alterne entre deux pages
 
 // Règles de secours, identiques à celles du serveur (server/app/risk.py)
@@ -90,11 +103,15 @@ int localRiskLevel(float t, float h, float smoke, bool flame, float wind) {
   return 0;
 }
 
-void showLevel(int level) {
-  digitalWrite(LED_GREEN,  level == 0);
-  digitalWrite(LED_YELLOW, level == 1);
-  digitalWrite(LED_RED,    level == 2);
-  bool wantBuzzer = level == 2;
+// LEDs et buzzer. Appelée en continu : la fin d'un test ou du silence est appliquée aussitôt.
+void updateActuators() {
+  if (silenced && millis() - silencedAt >= SILENCE_MS) silenced = false;
+  if (ledTest && millis() - ledTestAt >= LED_TEST_MS) ledTest = false;
+
+  digitalWrite(LED_GREEN,  ledTest || currentLevel == 0);
+  digitalWrite(LED_YELLOW, ledTest || currentLevel == 1);
+  digitalWrite(LED_RED,    ledTest || currentLevel == 2);
+  bool wantBuzzer = currentLevel == 2 && !silenced;
   if (wantBuzzer && !buzzerOn) tone(BUZZER_PIN, 1000);
   if (!wantBuzzer && buzzerOn) noTone(BUZZER_PIN);
   buzzerOn = wantBuzzer;
@@ -159,9 +176,50 @@ bool readGps(double& lat, double& lng) {
   return false;
 }
 
+void onCommand(JsonDocument& doc) {
+  const char* command = doc["command"] | "";
+  bool ok = true;
+  bool reboot = false;
+  if (strcmp(command, "silence") == 0) {
+    silenced = true;
+    silencedAt = millis();
+  } else if (strcmp(command, "test") == 0) {
+    ledTest = true;
+    ledTestAt = millis();
+  } else if (strcmp(command, "interval") == 0) {
+    int seconds = doc["value"] | 0;
+    ok = seconds >= 1 && seconds <= 20;
+    if (ok) sendIntervalMs = seconds * 1000UL;
+  } else if (strcmp(command, "reboot") == 0) {
+    reboot = true;
+  } else {
+    ok = false;
+  }
+  Serial.printf("Commande <- %s : %s\r\n", command, ok ? "OK" : "refusee");
+
+  JsonDocument ack;
+  ack["id"] = doc["id"];
+  ack["command"] = command;
+  ack["ok"] = ok;
+  char buffer[128];
+  serializeJson(ack, buffer);
+  mqtt.publish(topicAck, buffer);
+
+  if (reboot) {
+    delay(300);  // laisse partir la confirmation
+    mqtt.disconnect();
+    ESP.restart();
+  }
+}
+
 void onMqttMessage(char* topic, byte* payload, unsigned int length) {
+  bool isCommand = strcmp(topic, topicCmd) == 0;
   JsonDocument doc;
   if (deserializeJson(doc, payload, length)) return;
+  if (isCommand) {
+    onCommand(doc);
+    return;
+  }
   serverLevel = doc["level"] | -1;
   lastServerReply = millis();
   Serial.printf("Serveur -> risque %s (%d)\r\n", (const char*)(doc["label"] | "?"), serverLevel);
@@ -185,6 +243,7 @@ void connectMqtt() {
     lcdLine(1, "Connexion MQTT");
     if (mqtt.connect(clientId.c_str())) {
       mqtt.subscribe(topicRisk);
+      mqtt.subscribe(topicCmd);
       Serial.println("OK");
     } else {
       Serial.printf("échec (%d), nouvel essai\r\n", mqtt.state());
@@ -210,6 +269,8 @@ void setup() {
 
   snprintf(topicData, sizeof(topicData), "%s/%s/data", TOPIC_BASE, DEVICE_ID);
   snprintf(topicRisk, sizeof(topicRisk), "%s/%s/risk", TOPIC_BASE, DEVICE_ID);
+  snprintf(topicCmd, sizeof(topicCmd), "%s/%s/cmd", TOPIC_BASE, DEVICE_ID);
+  snprintf(topicAck, sizeof(topicAck), "%s/%s/cmd_ack", TOPIC_BASE, DEVICE_ID);
 
   connectWiFi();
   mqtt.setServer(MQTT_BROKER, MQTT_PORT);
@@ -220,8 +281,9 @@ void setup() {
 void loop() {
   if (!mqtt.connected()) connectMqtt();
   mqtt.loop();
+  updateActuators();
 
-  if (millis() - lastSend < SEND_INTERVAL_MS) return;
+  if (millis() - lastSend < sendIntervalMs) return;
   lastSend = millis();
 
   TempAndHumidity th = dht.getTempAndHumidity();
@@ -251,9 +313,9 @@ void loop() {
   mqtt.publish(topicData, buffer);
   Serial.printf("Envoi -> %s  (gaz brut %d)\r\n", buffer, gasRaw);
 
-  bool serverOk = serverLevel >= 0 && millis() - lastServerReply < SERVER_TIMEOUT_MS;
-  int level = serverOk ? serverLevel
-                       : localRiskLevel(th.temperature, th.humidity, smoke, flame, wind);
-  showLevel(level);
-  showOnLcd(th.temperature, th.humidity, smoke, flame, wind, level, serverOk);
+  // La dernière réponse date au moins de l'envoi précédent : on ajoute cet intervalle au délai
+  bool serverOk = serverLevel >= 0 && millis() - lastServerReply < SERVER_TIMEOUT_MS + sendIntervalMs;
+  currentLevel = serverOk ? serverLevel
+                          : localRiskLevel(th.temperature, th.humidity, smoke, flame, wind);
+  showOnLcd(th.temperature, th.humidity, smoke, flame, wind, currentLevel, serverOk);
 }

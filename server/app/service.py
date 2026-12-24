@@ -6,6 +6,7 @@ import logging
 import threading
 from datetime import datetime, timezone
 
+from .alerts import create_alert
 from .database import storage
 from .devices import registry
 from .history import history
@@ -36,7 +37,7 @@ def process_measurement(measurement: MeasurementIn, via: str = "http") -> dict:
 
     if level > previous:
         reasons = ", ".join(data["risk"]["reasons"]) or "conditions suspectes"
-        storage.save_alert({
+        create_alert(storage, {
             "type": "risque",
             "device_id": measurement.device_id,
             "timestamp": data["timestamp"],
@@ -48,7 +49,7 @@ def process_measurement(measurement: MeasurementIn, via: str = "http") -> dict:
             "smoke": data["smoke"],
             "flame": data["flame"],
             "wind": data["wind"],
-        })
+        }, registry.get(measurement.device_id))
         log.warning("ALERTE %s sur %s : %s", data["risk"]["label"], measurement.device_id, reasons)
 
     return saved

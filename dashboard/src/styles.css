@@ -177,3 +177,29 @@ th { color: var(--muted); font-weight: 500; }
 @media (prefers-reduced-motion: reduce) {
   .alarm, .alarm-frame, .danger-zone { animation: none; }
 }
+
+/* Suivi des alertes et commandes */
+.button {
+  padding: 5px 12px; font: inherit; font-size: 0.85rem; cursor: pointer;
+  color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+}
+.button:hover:not(:disabled) { background: var(--bg); }
+.button:disabled { opacity: 0.5; cursor: not-allowed; }
+.button-main { color: #fff; background: #2b8a3e; border-color: #2b8a3e; }
+.button-main:hover:not(:disabled) { background: #237032; }
+.status-tag { padding: 1px 8px; font-size: 0.75rem; border: 1px solid currentColor; border-radius: 6px; }
+.status-new { color: var(--high); }
+.status-seen { color: var(--medium); }
+.status-done { color: var(--low); }
+.alert-done > p, .alert-done .badge { opacity: 0.6; }
+.alert-actions, .alert-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.alert-form textarea, .commands select {
+  font: inherit; font-size: 0.9rem; color: var(--text); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px;
+}
+.alert-form textarea { width: 100%; resize: vertical; }
+.alert-comment { font-style: italic; overflow-wrap: anywhere; }
+.error-text { margin: 8px 0 0; color: var(--high); font-size: 0.9rem; }
+.commands { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.command-group { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+.command-result { margin: 12px 0 0; font-size: 0.9rem; }
