@@ -24,7 +24,7 @@ class CommandLog:
             command = self._last.get(device_id)
             return dict(command) if command else None
 
-    def send(self, bridge, device_id: str, name: str, value: int | None) -> dict:
+    def send(self, bridge, device_id: str, name: str, value: int | None, user: str | None) -> dict:
         command = {
             "id": uuid.uuid4().hex[:12],
             "device_id": device_id,
@@ -32,6 +32,7 @@ class CommandLog:
             "value": value,
             "status": SENT,
             "sent_at": datetime.now(timezone.utc).isoformat(),
+            "sent_by": user,
             "ack_at": None,
         }
         with self._lock:  # avant l'envoi : la confirmation peut arriver très vite

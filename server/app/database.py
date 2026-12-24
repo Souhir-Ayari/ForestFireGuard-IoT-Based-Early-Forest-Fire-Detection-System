@@ -64,6 +64,9 @@ class LocalStorage:
     def save_command(self, data: dict) -> None:
         """Rien à faire en local : la dernière commande est déjà gardée par CommandLog."""
 
+    def save_weather(self, data: dict) -> None:
+        """Rien à faire en local : la météo actuelle est déjà gardée par WeatherService."""
+
     def save_device(self, data: dict) -> None:
         with self._lock:
             self._devices[data["id"]] = dict(data)
@@ -131,6 +134,9 @@ class FirebaseStorage(LocalStorage):
 
     def save_command(self, data: dict) -> None:
         self._db.collection("commands").document(data["id"]).set(data)
+
+    def save_weather(self, data: dict) -> None:
+        self._write("weather", data)
 
     def save_device(self, data: dict) -> None:
         self._db.collection("devices").document(data["id"]).set(data)

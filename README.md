@@ -136,6 +136,8 @@ cd server && python -m pytest -q
 | GET | `/api/alerts?limit=50` | historique des alertes (type `risque` ou `hors_ligne`) |
 | PATCH | `/api/alerts/{id}` | suivi : `{"status": "vue"}` ou `{"status": "traitée", "comment": "..."}` |
 | POST | `/api/devices/{id}/commands` | commande à l'ESP32 : `silence`, `test`, `interval` (avec `value`, 1 à 20 s), `reboot` |
+| GET | `/api/devices/{id}/weather` | météo officielle au même endroit, et écart avec le capteur |
+| GET | `/api/me` | utilisateur connecté et son rôle |
 | GET | `/api/devices`, `/api/devices/{id}` | fiches des capteurs, état et dernière mesure |
 | POST | `/api/devices` | créer une fiche `{id, name, zone, lat, lng}` |
 | GET | `/api/devices/{id}/history?period=24h` | courbe résumée (`1h`, `24h` ou `7d`) |
@@ -151,6 +153,8 @@ alors sur la carte. Wokwi n'a pas de module GPS : la position est simulée par `
 
 - `server/.env` : broker MQTT, topic, Firebase, modèle IA (voir `.env.example`).
 - `iot/wokwi/sketch.ino` : `TOPIC_BASE` **doit être identique** à `MQTT_TOPIC_BASE` du serveur.
+- Connexion et rôles (admin, garde) : voir [`docs/CONNEXION.md`](docs/CONNEXION.md). Désactivée par défaut.
+- Météo officielle : Open-Meteo sans clé, ou OpenWeatherMap avec `OPENWEATHER_API_KEY` dans `server/.env`.
 - Notifications Telegram et e-mail : voir [`docs/NOTIFICATIONS.md`](docs/NOTIFICATIONS.md).
 - Firebase : voir [`docs/FIREBASE.md`](docs/FIREBASE.md). Sans clé, le serveur garde les données en mémoire.
 

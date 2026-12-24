@@ -4,7 +4,7 @@ Ce plan prolonge [`PLAN_DE_TRAVAIL.md`](PLAN_DE_TRAVAIL.md) (la base des 4 couch
 Il découpe les nouvelles fonctionnalités en **18 jours** d'environ **2 à 4 h** chacun.
 Chaque jour se termine par quelque chose qui marche et qu'on peut montrer.
 
-Légende : ⬜ à faire · 🔄 en cours · ✅ terminé
+Légende : ⬜ à faire · 🔄 en cours · ⏸️ codé, à tester plus tard · ✅ terminé
 
 ---
 
@@ -21,11 +21,11 @@ Légende : ⬜ à faire · 🔄 en cours · ✅ terminé
 | **C. Dashboard** | J7 | ✅ Carte interactive de la forêt | dashboard |
 | | J8 | ✅ Page de détail d'un capteur | dashboard, serveur |
 | | J9 | ✅ Alerte visuelle (écran rouge) et sonore | dashboard |
-| **D. Gestion des alertes** | J10 | 🔄 Suivi des alertes : nouvelle → vue → traitée + commentaire | serveur, Firebase, dashboard |
-| | J11 | 🔄 Notifications Telegram et e-mail | serveur |
-| | J12 | 🔄 Commandes à distance vers l'ESP32 | IoT, serveur, dashboard |
-| **E. Données externes** | J13 | ⬜ Météo réelle (OpenWeatherMap) comparée aux capteurs | serveur, dashboard |
-| **F. Sécurité** | J14 | ⬜ Authentification (Firebase Authentication) | serveur, dashboard |
+| **D. Gestion des alertes** | J10 | ✅ Suivi des alertes : nouvelle → vue → traitée + commentaire | serveur, Firebase, dashboard |
+| | J11 | ⏸️ Notifications Telegram et e-mail | serveur |
+| | J12 | ✅ Commandes à distance vers l'ESP32 | IoT, serveur, dashboard |
+| **E. Données externes** | J13 | 🔄 Météo réelle (OpenWeatherMap) comparée aux capteurs | serveur, dashboard |
+| **F. Sécurité** | J14 | 🔄 Authentification (Firebase Authentication) | serveur, dashboard |
 | **G. Intelligence artificielle** | J15 | ⬜ Collecte et étiquetage de vraies données | serveur, Firebase |
 | | J16 | ⬜ Nouveau modèle IA (5 capteurs) + comparaison | serveur |
 | **H. Finalisation** | J17 | ⬜ Évaluation des scénarios | tout |
@@ -224,7 +224,7 @@ flamme fait passer le risque à **élevé** avec la LED rouge et le buzzer.
 
 | Couche | Tâches |
 |--------|--------|
-| Préparation | Créer un compte gratuit sur openweathermap.org et une clé API. ⚠️ L'activation de la clé peut prendre jusqu'à 2 h : la créer **la veille**. Clé dans `server/.env`. |
+| Préparation | **Facultatif** : sans clé, le serveur utilise Open-Meteo, gratuit et sans compte. Pour OpenWeatherMap : créer un compte gratuit sur openweathermap.org et une clé API. ⚠️ L'activation de la clé peut prendre jusqu'à 2 h : la créer **la veille**. Clé dans `server/.env`. |
 | Serveur | Module `weather.py` : toutes les 10 min, météo actuelle (température, humidité, vent) pour les coordonnées GPS de chaque capteur. Cache en mémoire et stockage dans la collection `weather`. Route `GET /api/devices/{id}/weather`. Écart signalé si le capteur indique plus de 15 °C au-dessus de la météo (« chaleur locale anormale »). |
 | Dashboard | Bloc « Capteur vs météo officielle » sur la page du capteur, avec l'écart en couleur. |
 

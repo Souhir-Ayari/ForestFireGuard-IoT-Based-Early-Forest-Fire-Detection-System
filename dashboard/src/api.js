@@ -1,7 +1,15 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
-async function request(path, options) {
-  const res = await fetch(`${API_URL}${path}`, options)
+// Fonction qui donne le jeton de l'utilisateur connecté (voir auth.js)
+let getToken = null
+export const setTokenProvider = (provider) => {
+  getToken = provider
+}
+
+async function request(path, options = {}) {
+  const token = await getToken?.()
+  const headers = { ...options.headers, ...(token && { Authorization: `Bearer ${token}` }) }
+  const res = await fetch(`${API_URL}${path}`, { ...options, headers })
   if (!res.ok) {
     const { detail } = await res.json().catch(() => ({}))
     throw new Error(typeof detail === 'string' ? detail : `${res.status} ${res.statusText}`)
@@ -19,6 +27,9 @@ const send = (method, path, body) =>
 
 const forDevice = (deviceId) => (deviceId ? { device_id: deviceId } : {})
 
+export const fetchAuthConfig = () => get('/api/auth/config')
+export const fetchMe = () => get('/api/me')
+export const fetchWeather = (deviceId) => get(`/api/devices/${encodeURIComponent(deviceId)}/weather`)
 export const fetchHealth = () => get('/api/health')
 export const fetchDevices = () => get('/api/devices')
 export const fetchMeasurements = (deviceId, limit = 60) =>

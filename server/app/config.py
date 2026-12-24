@@ -24,6 +24,16 @@ USE_FIREBASE = _bool("USE_FIREBASE", False)
 # Chemin relatif = relatif au dossier server/
 FIREBASE_CREDENTIALS = str(BASE_DIR / os.getenv("FIREBASE_CREDENTIALS", "serviceAccountKey.json"))
 
+# --- Connexion des utilisateurs (Firebase Authentication) ---
+AUTH_ENABLED = _bool("AUTH_ENABLED", False)
+# Clé Web du projet : publique, elle identifie le projet et ne donne aucun droit
+FIREBASE_WEB_API_KEY = os.getenv("FIREBASE_WEB_API_KEY", "").strip()
+LOCAL_KEY_FILE = BASE_DIR / ".local_key"
+
+# --- Météo officielle (sans clé OpenWeatherMap : Open-Meteo) ---
+WEATHER_ENABLED = _bool("WEATHER_ENABLED", True)
+OPENWEATHER_API_KEY = os.getenv("OPENWEATHER_API_KEY", "").strip()
+
 # --- Capteurs hors ligne ---
 OFFLINE_AFTER_S = int(os.getenv("OFFLINE_AFTER_S", "30"))  # silence maximal d'un capteur
 OFFLINE_CHECK_EVERY_S = 10

@@ -95,8 +95,11 @@ def main() -> None:
     else:
         import requests
 
+        from app.auth import script_headers
+
         def send(data):
-            r = requests.post(f"{args.url}/api/measurements", json=data, timeout=15)
+            r = requests.post(f"{args.url}/api/measurements", json=data,
+                              headers=script_headers(), timeout=15)
             r.raise_for_status()
             return f"risque {r.json()['risk']['label']}"
 

@@ -6,35 +6,45 @@ Documentation interactive : http://localhost:8000/docs
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config, notifications
 from .alerts import update_alert
+from .auth import check_configuration, current_user, require_admin
 from .commands import commands
 from .database import storage
 from .devices import OfflineMonitor, registry
 from .history import history
 from .models import (
     Alert, AlertStatus, AlertUpdate, CommandIn, CommandOut, DeviceIn, DeviceOut, DeviceUpdate,
-    HistoryPoint, MeasurementIn, MeasurementOut, Period,
+    HistoryPoint, MeasurementIn, MeasurementOut, Period, User, WeatherOut,
 )
 from .mqtt_client import bridge
 from .risk import risk_model
 from .service import process_measurement
+from .weather import WeatherService, compare
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger(__name__)
+
+weather = WeatherService(registry, storage)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     log.info("Stockage : %s", storage.name)
+    check_configuration(storage)
+    log.info("Connexion des utilisateurs : %s", "activée" if config.AUTH_ENABLED else "désactivée")
     if bridge:
         bridge.start()
     monitor = OfflineMonitor(registry, bridge)
     monitor.start()
+    if config.WEATHER_ENABLED:
+        weather.start()
     yield
+    if config.WEATHER_ENABLED:
+        weather.stop()
     monitor.stop()
     if bridge:
         bridge.stop()
@@ -74,18 +84,34 @@ def health():
     }
 
 
-@app.post("/api/measurements", response_model=MeasurementOut, status_code=201)
+@app.get("/api/auth/config")
+def auth_config():
+    """Ce dont le dashboard a besoin pour afficher la page de connexion."""
+    return {"enabled": config.AUTH_ENABLED, "api_key": config.FIREBASE_WEB_API_KEY}
+
+
+# Toutes les routes ci-dessous demandent un utilisateur connecté (si AUTH_ENABLED=true)
+router = APIRouter(dependencies=[Depends(current_user)])
+ADMIN_ONLY = [Depends(require_admin)]
+
+
+@router.get("/api/me", response_model=User)
+def me(user: User = Depends(current_user)):
+    return user
+
+
+@router.post("/api/measurements", response_model=MeasurementOut, status_code=201, dependencies=ADMIN_ONLY)
 def create_measurement(measurement: MeasurementIn):
     """Reçoit une mesure (HTTP). L'ESP32 peut aussi passer par MQTT."""
     return process_measurement(measurement)
 
 
-@app.get("/api/measurements", response_model=list[MeasurementOut])
+@router.get("/api/measurements", response_model=list[MeasurementOut])
 def list_measurements(limit: int = Query(50, ge=1, le=500), device_id: str | None = None):
     return storage.get_measurements(limit, device_id)
 
 
-@app.get("/api/measurements/latest", response_model=MeasurementOut)
+@router.get("/api/measurements/latest", response_model=MeasurementOut)
 def latest_measurement(device_id: str | None = None):
     items = storage.get_measurements(1, device_id)
     if not items:
@@ -93,7 +119,7 @@ def latest_measurement(device_id: str | None = None):
     return items[0]
 
 
-@app.get("/api/alerts", response_model=list[Alert])
+@router.get("/api/alerts", response_model=list[Alert])
 def list_alerts(
     limit: int = Query(50, ge=1, le=500),
     device_id: str | None = None,
@@ -102,22 +128,22 @@ def list_alerts(
     return storage.get_alerts(limit, device_id, status)
 
 
-@app.patch("/api/alerts/{alert_id}", response_model=Alert)
-def follow_alert(alert_id: str, changes: AlertUpdate):
+@router.patch("/api/alerts/{alert_id}", response_model=Alert)
+def follow_alert(alert_id: str, changes: AlertUpdate, user: User = Depends(current_user)):
     """Suivi d'une alerte : nouvelle -> vue -> traitée, avec un commentaire facultatif."""
-    updated = update_alert(storage, alert_id, changes.model_dump(exclude_none=True))
+    updated = update_alert(storage, alert_id, changes.model_dump(exclude_none=True), user.email)
     if updated is None:
         raise HTTPException(404, "Alerte inconnue ou trop ancienne")
     return updated
 
 
-@app.get("/api/devices", response_model=list[DeviceOut])
+@router.get("/api/devices", response_model=list[DeviceOut])
 def list_devices():
     """Fiches des capteurs, avec leur état et leur dernière mesure."""
     return registry.all()
 
 
-@app.get("/api/devices/{device_id}", response_model=DeviceOut)
+@router.get("/api/devices/{device_id}", response_model=DeviceOut)
 def get_device(device_id: str):
     device = registry.get(device_id)
     if device is None:
@@ -125,7 +151,7 @@ def get_device(device_id: str):
     return device
 
 
-@app.post("/api/devices", response_model=DeviceOut, status_code=201)
+@router.post("/api/devices", response_model=DeviceOut, status_code=201, dependencies=ADMIN_ONLY)
 def create_device(device: DeviceIn):
     created = registry.create(device.model_dump(mode="json"))
     if created is None:
@@ -133,7 +159,7 @@ def create_device(device: DeviceIn):
     return created
 
 
-@app.put("/api/devices/{device_id}", response_model=DeviceOut)
+@router.put("/api/devices/{device_id}", response_model=DeviceOut, dependencies=ADMIN_ONLY)
 def update_device(device_id: str, changes: DeviceUpdate):
     updated = registry.update(device_id, changes.model_dump(mode="json", exclude_none=True))
     if updated is None:
@@ -141,7 +167,7 @@ def update_device(device_id: str, changes: DeviceUpdate):
     return updated
 
 
-@app.get("/api/devices/{device_id}/history", response_model=list[HistoryPoint])
+@router.get("/api/devices/{device_id}/history", response_model=list[HistoryPoint])
 def device_history(device_id: str, period: Period = "1h"):
     """Courbe résumée d'un capteur sur 1 h, 24 h ou 7 jours."""
     if registry.get(device_id) is None:
@@ -149,8 +175,8 @@ def device_history(device_id: str, period: Period = "1h"):
     return history.read(device_id, period)
 
 
-@app.post("/api/devices/{device_id}/commands", response_model=CommandOut, status_code=202)
-def send_command(device_id: str, command: CommandIn):
+@router.post("/api/devices/{device_id}/commands", response_model=CommandOut, status_code=202)
+def send_command(device_id: str, command: CommandIn, user: User = Depends(require_admin)):
     """Envoie une commande à l'ESP32. Sa confirmation apparaît dans `last_command` du capteur."""
     if registry.get(device_id) is None:
         raise HTTPException(404, "Capteur inconnu")
@@ -158,4 +184,21 @@ def send_command(device_id: str, command: CommandIn):
         raise HTTPException(409, "Capteur simulé par un script : il ne reçoit pas de commande")
     if bridge is None or not bridge.connected:
         raise HTTPException(503, "Serveur non connecté à MQTT")
-    return commands.send(bridge, device_id, command.command, command.value)
+    return commands.send(bridge, device_id, command.command, command.value, user.email)
+
+
+@router.get("/api/devices/{device_id}/weather", response_model=WeatherOut)
+def device_weather(device_id: str):
+    """Météo officielle à l'endroit du capteur, comparée à sa dernière mesure."""
+    device = registry.get(device_id)
+    if device is None:
+        raise HTTPException(404, "Capteur inconnu")
+    if device["lat"] is None or device["lng"] is None:
+        raise HTTPException(404, "Ce capteur n'a pas de position GPS")
+    current = weather.get(device_id)
+    if current is None:
+        raise HTTPException(503, "Météo pas encore disponible, nouvel essai dans une minute")
+    return compare(current, device)
+
+
+app.include_router(router)

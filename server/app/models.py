@@ -53,6 +53,7 @@ class Alert(BaseModel):
     status: AlertStatus = "nouvelle"
     comment: str | None = None
     updated_at: str | None = None
+    updated_by: str | None = None  # adresse e-mail, si la connexion est activée
 
 
 class AlertUpdate(BaseModel):
@@ -84,6 +85,7 @@ class CommandOut(CommandIn):
     device_id: str
     status: Literal["envoyée", "exécutée", "refusée"]
     sent_at: str
+    sent_by: str | None = None
     ack_at: str | None = None
 
 
@@ -132,3 +134,18 @@ class HistoryPoint(BaseModel):
     smoke: float | None = None  # maximum de l'intervalle
     flame: bool | None = None
     risk_level: int | None = None  # maximum de l'intervalle
+
+
+class WeatherOut(BaseModel):
+    source: str
+    fetched_at: str
+    temperature: float
+    humidity: float
+    wind: float  # km/h
+    temperature_gap: float | None  # capteur - météo ; vide si le capteur est hors ligne
+    abnormal_heat: bool
+
+
+class User(BaseModel):
+    email: str | None = None
+    role: Literal["admin", "garde"]

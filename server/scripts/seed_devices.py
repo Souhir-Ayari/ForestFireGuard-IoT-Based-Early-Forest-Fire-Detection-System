@@ -7,8 +7,13 @@ Lancement (depuis server/) : python scripts/seed_devices.py
 """
 import argparse
 import sys
+from pathlib import Path
 
 import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from app.auth import script_headers  # noqa: E402
 
 DEVICES = [
     {"id": "esp32-nord", "name": "Capteur Nord", "zone": "Nord", "lat": 36.7950, "lng": 8.6900},
@@ -22,12 +27,13 @@ def main() -> None:
     parser.add_argument("--url", default="http://localhost:8000")
     url = parser.parse_args().url + "/api/devices"
 
+    headers = script_headers()
     try:
         for device in DEVICES:
-            r = requests.post(url, json=device, timeout=15)
+            r = requests.post(url, json=device, headers=headers, timeout=15)
             action = "créée"
             if r.status_code == 409:  # la fiche existe déjà
-                r = requests.put(f"{url}/{device['id']}", json=device, timeout=15)
+                r = requests.put(f"{url}/{device['id']}", json=device, headers=headers, timeout=15)
                 action = "mise à jour"
             r.raise_for_status()
             print(f"Fiche {action} : {device['name']} ({device['id']})")

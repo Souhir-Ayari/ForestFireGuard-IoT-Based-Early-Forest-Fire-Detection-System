@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { sendCommand } from '../api'
 import { isOffline, timeText } from '../format'
+import { useUser } from '../user'
 
 const LABELS = {
   silence: 'Couper le buzzer',
@@ -23,7 +24,8 @@ export default function CommandPanel({ device }) {
   const [interval, setIntervalValue] = useState(2)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const disabled = busy || isOffline(device)
+  const isAdmin = useUser().role === 'admin'
+  const disabled = busy || !isAdmin || isOffline(device)
 
   async function run(command, value) {
     if (command === 'reboot' && !window.confirm(
@@ -57,6 +59,7 @@ export default function CommandPanel({ device }) {
         </span>
         <button type="button" className="button" disabled={disabled} onClick={() => run('reboot')}>🔄 Redémarrer</button>
       </div>
+      {!isAdmin && <p className="muted">🔒 Réservé à l'administrateur.</p>}
       {isOffline(device) && <p className="muted">Capteur hors ligne : les commandes sont désactivées.</p>}
       {error ? (
         <p className="error-text">Commande non envoyée : {error}</p>

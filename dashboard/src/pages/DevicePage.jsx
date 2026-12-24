@@ -8,6 +8,7 @@ import HistoryTable from '../components/HistoryTable'
 import MeasurementsChart from '../components/MeasurementsChart'
 import RiskBadge from '../components/RiskBadge'
 import StatCard from '../components/StatCard'
+import WeatherPanel from '../components/WeatherPanel'
 import { isOffline, lastSeenText } from '../format'
 import usePolling from '../hooks/usePolling'
 
@@ -81,6 +82,7 @@ export default function DevicePage({ devices, names }) {
         </div>
       </section>
 
+      <WeatherPanel device={device} />
       <CommandPanel key={device.id} device={device} />
 
       <section className="grid">

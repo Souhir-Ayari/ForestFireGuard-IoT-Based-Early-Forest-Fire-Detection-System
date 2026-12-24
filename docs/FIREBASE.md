@@ -66,3 +66,8 @@ minute, utilisé pour les courbes 1 h / 24 h / 7 jours. La fumée et le risque y
 Chaque alerte contient aussi `status` (`nouvelle`, `vue` ou `traitée`), `comment` et `updated_at`.
 
 `commands` : commandes envoyées aux ESP32 (`command`, `value`, `status` : `envoyée`, `exécutée` ou `refusée`).
+
+Avec la connexion activée (voir [CONNEXION.md](CONNEXION.md)), les alertes contiennent aussi `updated_by` et les
+commandes `sent_by`.
+
+`weather` : météo officielle de chaque capteur, un document toutes les 10 min.

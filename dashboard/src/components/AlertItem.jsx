@@ -44,6 +44,7 @@ export default function AlertItem({ alert, names }) {
         <span className="muted">{timeText(a.timestamp)} · {names[a.device_id] ?? a.device_id}</span>
       </div>
       <p>{a.message}</p>
+      {a.updated_by && <p className="muted">{a.status} par {a.updated_by}</p>}
       {a.comment && <p className="alert-comment">💬 {a.comment}</p>}
 
       {editing ? (

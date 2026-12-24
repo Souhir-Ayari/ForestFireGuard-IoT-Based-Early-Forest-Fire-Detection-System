@@ -1,16 +1,19 @@
 import { Link, Route, Routes } from 'react-router-dom'
 import { fetchAlerts, fetchDevices, fetchHealth } from './api'
+import { logout } from './auth'
 import AlarmBanner from './components/AlarmBanner'
 import useAlarm from './hooks/useAlarm'
 import usePolling from './hooks/usePolling'
 import DevicePage from './pages/DevicePage'
 import HomePage from './pages/HomePage'
+import { useUser } from './user'
 
 const NO_ALERTS = []
 
 const loadAll = () => Promise.all([fetchHealth(), fetchDevices(), fetchAlerts(null, 100)])
 
 export default function App() {
+  const user = useUser()
   const { data, error } = usePolling(loadAll, 2000)
   const [health, devices, alerts] = data ?? [null, null, NO_ALERTS]
   const alarm = useAlarm(alerts)
@@ -48,6 +51,12 @@ export default function App() {
             </>
           ) : (
             <span className="pill">Connexion…</span>
+          )}
+          {user.email && (
+            <>
+              <span className="pill">👤 {user.email} ({user.role})</span>
+              <button type="button" className="pill sound" onClick={logout}>Se déconnecter</button>
+            </>
           )}
         </div>
       </header>
