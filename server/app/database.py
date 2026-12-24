@@ -20,6 +20,7 @@ class LocalStorage:
     def __init__(self, max_items: int = 2000) -> None:
         self._measurements: deque[dict] = deque(maxlen=max_items)
         self._alerts: deque[dict] = deque(maxlen=max_items)
+        self._devices: dict[str, dict] = {}
         self._lock = threading.Lock()
 
     def save_measurement(self, data: dict) -> dict:
@@ -43,59 +44,71 @@ class LocalStorage:
         with self._lock:
             return list(reversed(list(self._alerts)[-limit:]))
 
+    def save_device(self, data: dict) -> None:
+        with self._lock:
+            self._devices[data["id"]] = dict(data)
 
-class FirebaseStorage:
+    def load_devices(self) -> list[dict]:
+        with self._lock:
+            return [dict(d) for d in self._devices.values()]
+
+
+class FirebaseStorage(LocalStorage):
+    """Écrit tout dans Firestore, et garde les données récentes en mémoire pour les lectures.
+
+    Le dashboard interroge le serveur toutes les 2 s : relire Firestore à chaque fois
+    épuiserait le quota gratuit (50 000 lectures par jour) en une vingtaine de minutes.
+    Firestore n'est donc lu qu'une fois, au démarrage du serveur.
+    """
+
     name = "firebase (firestore)"
 
     def __init__(self, credentials_path: str) -> None:
+        super().__init__()
         import firebase_admin
         from firebase_admin import credentials, firestore
-        from google.cloud.firestore_v1.base_query import FieldFilter
 
         if not firebase_admin._apps:
             firebase_admin.initialize_app(credentials.Certificate(credentials_path))
         self._db = firestore.client()
-        self._query = firestore.Query
-        self._field_filter = FieldFilter
+        # Plus récent en premier dans Firestore, plus ancien en premier en mémoire
+        self._measurements.extend(reversed(self._recent("measurements", 500, firestore)))
+        self._alerts.extend(reversed(self._recent("alerts", 100, firestore)))
 
-    def _save(self, collection: str, data: dict) -> dict:
+    def _recent(self, collection: str, limit: int, firestore) -> list[dict]:
+        query = self._db.collection(collection).order_by(
+            "timestamp", direction=firestore.Query.DESCENDING
+        ).limit(limit)
+        return [{"id": doc.id, **doc.to_dict()} for doc in query.stream()]
+
+    def _write(self, collection: str, data: dict) -> dict:
         ref = self._db.collection(collection).document()
         ref.set(data)
         return {"id": ref.id, **data}
 
-    def _list(self, collection: str, limit: int, device_id: str | None = None) -> list[dict]:
-        query = self._db.collection(collection)
-        if device_id:
-            query = query.where(filter=self._field_filter("device_id", "==", device_id))
-        query = query.order_by("timestamp", direction=self._query.DESCENDING).limit(limit)
-        return [{"id": doc.id, **doc.to_dict()} for doc in query.stream()]
-
     def save_measurement(self, data: dict) -> dict:
-        return self._save("measurements", data)
-
-    def get_measurements(self, limit: int = 50, device_id: str | None = None) -> list[dict]:
-        return self._list("measurements", limit, device_id)
+        return super().save_measurement(self._write("measurements", data))
 
     def save_alert(self, data: dict) -> dict:
-        return self._save("alerts", data)
+        return super().save_alert(self._write("alerts", data))
 
-    def get_alerts(self, limit: int = 50) -> list[dict]:
-        return self._list("alerts", limit)
+    def save_device(self, data: dict) -> None:
+        self._db.collection("devices").document(data["id"]).set(data)
+
+    def load_devices(self) -> list[dict]:
+        return [{**doc.to_dict(), "id": doc.id} for doc in self._db.collection("devices").stream()]
 
 
 def create_storage():
     if config.USE_FIREBASE:
         if Path(config.FIREBASE_CREDENTIALS).exists():
             try:
-                storage = FirebaseStorage(config.FIREBASE_CREDENTIALS)
-                log.info("Stockage : Firebase Firestore")
-                return storage
+                return FirebaseStorage(config.FIREBASE_CREDENTIALS)
             except Exception:
                 log.exception("Connexion Firebase impossible, repli sur le stockage local")
         else:
             log.warning("Clé Firebase introuvable (%s), repli sur le stockage local",
                         config.FIREBASE_CREDENTIALS)
-    log.info("Stockage : local (mémoire)")
     return LocalStorage()
 
 

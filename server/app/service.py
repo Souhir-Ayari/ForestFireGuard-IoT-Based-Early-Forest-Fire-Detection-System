@@ -7,6 +7,7 @@ import threading
 from datetime import datetime, timezone
 
 from .database import storage
+from .devices import registry
 from .models import MeasurementIn
 from .risk import evaluate
 
@@ -17,13 +18,14 @@ _last_level: dict[str, int] = {}
 _lock = threading.Lock()
 
 
-def process_measurement(measurement: MeasurementIn) -> dict:
+def process_measurement(measurement: MeasurementIn, via: str = "http") -> dict:
     data = measurement.model_dump()
     data["timestamp"] = datetime.now(timezone.utc).isoformat()
     data["risk"] = evaluate(
         data["temperature"], data["humidity"], data["smoke"], data["flame"], data["wind"]
     )
     saved = storage.save_measurement(data)
+    registry.seen(saved, via)
 
     level = data["risk"]["level"]
     with _lock:
@@ -33,6 +35,7 @@ def process_measurement(measurement: MeasurementIn) -> dict:
     if level > previous:
         reasons = ", ".join(data["risk"]["reasons"]) or "conditions suspectes"
         storage.save_alert({
+            "type": "risque",
             "device_id": measurement.device_id,
             "timestamp": data["timestamp"],
             "level": level,

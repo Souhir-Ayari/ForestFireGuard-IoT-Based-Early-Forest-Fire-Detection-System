@@ -6,6 +6,8 @@ Exemples (depuis server/) :
   python scripts/simulate_sensor.py --scenario demo      # normal -> vigilance -> vent fort -> feu
   python scripts/simulate_sensor.py --scenario normal --count 20
   python scripts/simulate_sensor.py --mode mqtt --scenario fire
+  python scripts/simulate_sensor.py --devices esp32-sud:demo,esp32-est:normal --loop
+      # plusieurs capteurs en même temps, chacun avec son scénario, jusqu'à Ctrl+C
 """
 import argparse
 import json
@@ -37,6 +39,22 @@ def reading(scenario: str, device_id: str) -> dict:
     }
 
 
+def steps_for(scenario: str) -> list[str]:
+    return ["normal", "vigilance", "wind", "fire"] if scenario == "demo" else [scenario]
+
+
+def parse_devices(text: str, default_scenario: str) -> dict[str, list[str]]:
+    """"esp32-sud:fire,esp32-est" -> {"esp32-sud": ["fire"], "esp32-est": [scénario par défaut]}"""
+    devices = {}
+    for item in text.split(","):
+        device, _, scenario = item.strip().partition(":")
+        scenario = scenario or default_scenario
+        if not device or scenario not in (*SCENARIOS, "demo"):
+            raise ValueError(f"capteur ou scénario invalide : {item!r}")
+        devices[device] = steps_for(scenario)
+    return devices
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--scenario", choices=[*SCENARIOS, "demo"], default="demo")
@@ -45,9 +63,15 @@ def main() -> None:
     parser.add_argument("--mode", choices=["http", "mqtt"], default="http")
     parser.add_argument("--url", default="http://localhost:8000")
     parser.add_argument("--device", default="simulateur-1")
+    parser.add_argument("--devices", help="plusieurs capteurs : id[:scénario],id[:scénario]...")
+    parser.add_argument("--loop", action="store_true",
+                        help="continuer sur le dernier scénario jusqu'à Ctrl+C")
     args = parser.parse_args()
 
-    steps = ["normal", "vigilance", "wind", "fire"] if args.scenario == "demo" else [args.scenario]
+    try:
+        devices = parse_devices(args.devices or args.device, args.scenario)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     if args.mode == "mqtt":
         import paho.mqtt.client as mqtt
@@ -57,26 +81,35 @@ def main() -> None:
         client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
         client.connect(config.MQTT_BROKER, config.MQTT_PORT)
         client.loop_start()
-        topic = f"{config.MQTT_TOPIC_BASE}/{args.device}/data"
 
         def send(data):
+            topic = f"{config.MQTT_TOPIC_BASE}/{data['device_id']}/data"
             client.publish(topic, json.dumps(data)).wait_for_publish()
             return f"publié sur {topic}"
     else:
         import requests
 
         def send(data):
-            r = requests.post(f"{args.url}/api/measurements", json=data, timeout=5)
+            r = requests.post(f"{args.url}/api/measurements", json=data, timeout=15)
             r.raise_for_status()
             return f"risque {r.json()['risk']['label']}"
 
-    for scenario in steps:
-        print(f"--- Scénario : {scenario} ---")
-        for _ in range(args.count):
-            data = reading(scenario, args.device)
+    total = max(len(steps) for steps in devices.values()) * args.count
+    tick = 0
+    while args.loop or tick < total:
+        for device, steps in devices.items():
+            index = tick // args.count
+            scenario = steps[min(index, len(steps) - 1)]  # le dernier scénario se prolonge
+            if tick % args.count == 0 and index < len(steps):
+                print(f"--- {device} : scénario {scenario} ---")
+            data = reading(scenario, device)
             print(data, "->", send(data))
-            time.sleep(args.interval)
+        tick += 1
+        time.sleep(args.interval)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\nSimulateur arrêté.")

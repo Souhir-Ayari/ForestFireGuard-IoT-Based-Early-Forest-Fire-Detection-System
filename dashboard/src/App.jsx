@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { fetchAlerts, fetchHealth, fetchMeasurements } from './api'
+import { fetchAlerts, fetchDevices, fetchHealth, fetchMeasurements } from './api'
+import DeviceList from './components/DeviceList'
 import StatCard from './components/StatCard'
 import RiskBadge from './components/RiskBadge'
 import MeasurementsChart from './components/MeasurementsChart'
@@ -8,8 +9,20 @@ import HistoryTable from './components/HistoryTable'
 
 const REFRESH_MS = 2000
 
+// Capteur affiché à l'ouverture : en ligne d'abord, puis le plus à risque, puis le plus récent
+function defaultDevice(devices) {
+  const score = (d) => [d.status === 'hors ligne' ? 0 : 1, d.last_measurement?.risk.level ?? -1]
+  return [...devices].sort((a, b) => {
+    const [onlineA, riskA] = score(a)
+    const [onlineB, riskB] = score(b)
+    return onlineB - onlineA || riskB - riskA || (b.last_seen ?? '').localeCompare(a.last_seen ?? '')
+  })[0]
+}
+
 export default function App() {
   const [health, setHealth] = useState(null)
+  const [devices, setDevices] = useState([])
+  const [selectedId, setSelectedId] = useState(null)
   const [measurements, setMeasurements] = useState([])
   const [alerts, setAlerts] = useState([])
   const [error, setError] = useState(null)
@@ -18,9 +31,13 @@ export default function App() {
     let active = true
     async function refresh() {
       try {
-        const [h, m, a] = await Promise.all([fetchHealth(), fetchMeasurements(), fetchAlerts()])
+        const [h, d, a] = await Promise.all([fetchHealth(), fetchDevices(), fetchAlerts()])
+        const id = selectedId ?? defaultDevice(d)?.id
+        const m = id ? await fetchMeasurements(id) : []
         if (!active) return
         setHealth(h)
+        setDevices(d)
+        if (id) setSelectedId(id)
         setMeasurements(m)
         setAlerts(a)
         setError(null)
@@ -34,9 +51,13 @@ export default function App() {
       active = false
       clearInterval(id)
     }
-  }, [])
+  }, [selectedId])
 
-  const latest = measurements[0]
+  const selected = devices.find((d) => d.id === selectedId)
+  // Pendant un changement de capteur, on n'affiche pas les mesures du précédent
+  const shown = measurements.filter((m) => m.device_id === selectedId)
+  const latest = shown[0]
+  const names = Object.fromEntries(devices.map((d) => [d.id, d.name]))
 
   return (
     <div className="app">
@@ -65,7 +86,20 @@ export default function App() {
         </div>
       </header>
 
-      <section className="cards">
+      <section className="panel devices-panel">
+        <h2>Capteurs</h2>
+        <DeviceList devices={devices} selectedId={selectedId} onSelect={setSelectedId} />
+      </section>
+
+      {selected && (
+        <h2 className="section-title">
+          {selected.name}
+          {selected.status === 'hors ligne' && (
+            <span className="muted"> — hors ligne, dernières valeurs reçues</span>
+          )}
+        </h2>
+      )}
+      <section className={`cards ${selected?.status === 'hors ligne' ? 'cards-offline' : ''}`}>
         <StatCard label="Température" value={latest?.temperature} unit="°C" />
         <StatCard label="Humidité" value={latest?.humidity} unit="%" />
         <StatCard label="Fumée / gaz" value={latest?.smoke} unit="%" />
@@ -92,17 +126,17 @@ export default function App() {
       <section className="grid">
         <div className="panel panel-wide">
           <h2>Évolution des mesures</h2>
-          <MeasurementsChart measurements={measurements} />
+          <MeasurementsChart measurements={shown} />
         </div>
         <div className="panel">
-          <h2>Alertes</h2>
-          <AlertsList alerts={alerts} />
+          <h2>Alertes (tous les capteurs)</h2>
+          <AlertsList alerts={alerts} names={names} />
         </div>
       </section>
 
       <section className="panel">
         <h2>Historique</h2>
-        <HistoryTable measurements={measurements.slice(0, 15)} />
+        <HistoryTable measurements={shown.slice(0, 15)} />
       </section>
 
       <footer className="footer">

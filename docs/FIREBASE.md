@@ -20,11 +20,14 @@ Tant que Firebase n'est pas configuré, le serveur garde les données **en mémo
 7. Envoyer quelques mesures (simulateur ou Wokwi), puis ouvrir la console Firestore :
    les collections `measurements` et `alerts` apparaissent.
 
-## Index
+## Quotas gratuits
 
-La requête « mesures d'un capteur triées par date » (`/api/measurements?device_id=...`)
-a besoin d'un index composite (`device_id` + `timestamp`). Au premier appel, Firestore renvoie
-une erreur qui contient un **lien direct** pour créer cet index : il suffit de cliquer dessus.
+L'offre gratuite autorise 50 000 lectures et 20 000 écritures par jour. Le serveur ne lit donc Firestore
+qu'au démarrage, puis répond au dashboard avec les données gardées en mémoire. Conséquence : un document
+modifié ou supprimé à la main dans la console n'est pris en compte qu'après un **redémarrage du serveur**.
+
+Chaque mesure est une écriture : 3 capteurs qui envoient toutes les 2 s atteignent la limite d'écritures
+en 3 h 30 environ. Arrêter les simulateurs après les tests.
 
 ## Structure des documents
 
@@ -46,3 +49,12 @@ une erreur qui contient un **lien direct** pour créer cet index : il suffit de 
   "temperature": 47.4, "humidity": 17.4, "smoke": 75.0
 }
 ```
+
+`devices` (l'identifiant du document est celui du capteur) :
+```json
+{
+  "id": "esp32-sud", "name": "Capteur Sud", "zone": "Sud", "lat": 36.76, "lng": 8.685,
+  "installed_at": "2026-12-24", "status": "en ligne", "configured": true, "last_seen": "..."
+}
+```
+`last_seen` n'est écrit qu'une fois par minute environ, pour économiser les écritures.

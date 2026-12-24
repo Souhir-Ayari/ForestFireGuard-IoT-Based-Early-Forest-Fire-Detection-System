@@ -6,6 +6,7 @@ Topics (préfixe = MQTT_TOPIC_BASE) :
 """
 import json
 import logging
+import time
 
 import paho.mqtt.client as mqtt
 from pydantic import ValidationError
@@ -19,11 +20,15 @@ log = logging.getLogger(__name__)
 
 class MqttBridge:
     def __init__(self) -> None:
-        self.connected = False
+        self.connected_since: float | None = None  # horloge time.monotonic(), None = déconnecté
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
         self.client.on_connect = self._on_connect
         self.client.on_disconnect = self._on_disconnect
         self.client.on_message = self._on_message
+
+    @property
+    def connected(self) -> bool:
+        return self.connected_since is not None
 
     def start(self) -> None:
         log.info("Connexion MQTT à %s:%s", config.MQTT_BROKER, config.MQTT_PORT)
@@ -35,7 +40,7 @@ class MqttBridge:
         self.client.disconnect()
 
     def _on_connect(self, client, userdata, flags, reason_code, properties):
-        self.connected = not reason_code.is_failure
+        self.connected_since = None if reason_code.is_failure else time.monotonic()
         if self.connected:
             topic = f"{config.MQTT_TOPIC_BASE}/+/data"
             client.subscribe(topic)
@@ -44,14 +49,14 @@ class MqttBridge:
             log.error("Échec de connexion MQTT : %s", reason_code)
 
     def _on_disconnect(self, client, userdata, flags, reason_code, properties):
-        self.connected = False
+        self.connected_since = None
         log.warning("MQTT déconnecté (%s)", reason_code)
 
     def _on_message(self, client, userdata, msg):
         try:
             payload = json.loads(msg.payload)
             payload.setdefault("device_id", msg.topic.split("/")[-2])
-            result = process_measurement(MeasurementIn(**payload))
+            result = process_measurement(MeasurementIn(**payload), via="mqtt")
         except (json.JSONDecodeError, ValidationError) as exc:
             log.warning("Message MQTT invalide sur %s : %s", msg.topic, exc)
             return

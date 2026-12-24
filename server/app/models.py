@@ -1,11 +1,17 @@
 """Schémas de données (validation des mesures reçues)."""
+from datetime import date
+from typing import Literal
+
 from pydantic import BaseModel, Field
+
+# Sert aussi d'identifiant de document Firestore et de topic MQTT : pas de « / » ni d'espace
+DEVICE_ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_-]*$"
 
 
 class MeasurementIn(BaseModel):
     """Mesure envoyée par un nœud ESP32. Les bornes correspondent aux capteurs."""
 
-    device_id: str = Field(default="esp32-node-1", min_length=1, max_length=64)
+    device_id: str = Field(default="esp32-node-1", max_length=64, pattern=DEVICE_ID_PATTERN)
     temperature: float = Field(ge=-40, le=80, description="°C (plage du DHT22)")
     humidity: float = Field(ge=0, le=100, description="% d'humidité relative")
     smoke: float = Field(ge=0, le=100, description="Niveau de fumée/gaz en % (MQ-2)")
@@ -28,13 +34,45 @@ class MeasurementOut(MeasurementIn):
 
 class Alert(BaseModel):
     id: str | None = None
+    type: Literal["risque", "hors_ligne"] = "risque"
     device_id: str
     timestamp: str
-    level: int
+    level: int | None = None  # vide pour une alerte « hors ligne »
     label: str
     message: str
-    temperature: float
-    humidity: float
-    smoke: float
+    temperature: float | None = None
+    humidity: float | None = None
+    smoke: float | None = None
     flame: bool = False
     wind: float = 0
+
+
+class DeviceIn(BaseModel):
+    """Fiche d'un capteur."""
+
+    id: str = Field(max_length=64, pattern=DEVICE_ID_PATTERN)
+    name: str = Field(min_length=1, max_length=80)
+    zone: str | None = Field(default=None, max_length=80)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+    installed_at: date = Field(default_factory=date.today)
+
+
+class DeviceUpdate(BaseModel):
+    """Champs à modifier (les champs absents ne changent pas)."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    zone: str | None = Field(default=None, max_length=80)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+    installed_at: date | None = None
+    maintenance: bool | None = Field(
+        default=None, description="true : capteur en maintenance, pas d'alerte « hors ligne »"
+    )
+
+
+class DeviceOut(DeviceIn):
+    status: Literal["en ligne", "hors ligne", "maintenance"]
+    configured: bool  # faux : fiche créée automatiquement, à compléter
+    last_seen: str | None = None
+    last_measurement: MeasurementOut | None = None

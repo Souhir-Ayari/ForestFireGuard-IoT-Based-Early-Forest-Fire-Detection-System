@@ -11,19 +11,25 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
 from .database import storage
-from .models import Alert, MeasurementIn, MeasurementOut
+from .devices import OfflineMonitor, registry
+from .models import Alert, DeviceIn, DeviceOut, DeviceUpdate, MeasurementIn, MeasurementOut
 from .mqtt_client import bridge
 from .risk import risk_model
 from .service import process_measurement
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    log.info("Stockage : %s", storage.name)
     if bridge:
         bridge.start()
+    monitor = OfflineMonitor(registry, bridge)
+    monitor.start()
     yield
+    monitor.stop()
     if bridge:
         bridge.stop()
 
@@ -79,3 +85,33 @@ def latest_measurement(device_id: str | None = None):
 @app.get("/api/alerts", response_model=list[Alert])
 def list_alerts(limit: int = Query(50, ge=1, le=500)):
     return storage.get_alerts(limit)
+
+
+@app.get("/api/devices", response_model=list[DeviceOut])
+def list_devices():
+    """Fiches des capteurs, avec leur état et leur dernière mesure."""
+    return registry.all()
+
+
+@app.get("/api/devices/{device_id}", response_model=DeviceOut)
+def get_device(device_id: str):
+    device = registry.get(device_id)
+    if device is None:
+        raise HTTPException(404, "Capteur inconnu")
+    return device
+
+
+@app.post("/api/devices", response_model=DeviceOut, status_code=201)
+def create_device(device: DeviceIn):
+    created = registry.create(device.model_dump(mode="json"))
+    if created is None:
+        raise HTTPException(409, "Ce capteur existe déjà (utiliser PUT pour le modifier)")
+    return created
+
+
+@app.put("/api/devices/{device_id}", response_model=DeviceOut)
+def update_device(device_id: str, changes: DeviceUpdate):
+    updated = registry.update(device_id, changes.model_dump(mode="json", exclude_none=True))
+    if updated is None:
+        raise HTTPException(404, "Capteur inconnu")
+    return updated

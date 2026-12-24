@@ -87,7 +87,14 @@ npm run dev
 #  b) Simulateur (dans server/, venv activé) :
 python scripts/simulate_sensor.py --scenario demo         # normal → vigilance → feu
 python scripts/simulate_sensor.py --mode mqtt --scenario fire
+#  c) Réseau de capteurs : fiches nord/sud/est, puis Sud et Est simulés (Nord = ESP32 de Wokwi)
+python scripts/seed_devices.py
+python scripts/simulate_sensor.py --devices esp32-sud:demo,esp32-est:normal --loop
 ```
+
+Sous Windows, `5_lancer_reseau_capteurs.bat` fait l'étape c). Pour ajouter un vrai 2e ESP32, ouvrir un projet
+sur wokwi.com avec les mêmes fichiers et changer `DEVICE_ID` en haut de `sketch.ino`. Un même identifiant ne
+doit pas être utilisé par deux capteurs en même temps.
 
 ### Wokwi dans VS Code (optionnel, PlatformIO)
 
@@ -126,7 +133,13 @@ cd server && python -m pytest -q
 | POST | `/api/measurements` | envoyer une mesure `{device_id, temperature, humidity, smoke}` |
 | GET | `/api/measurements?limit=50&device_id=` | historique (plus récent en premier) |
 | GET | `/api/measurements/latest` | dernière mesure |
-| GET | `/api/alerts?limit=50` | historique des alertes |
+| GET | `/api/alerts?limit=50` | historique des alertes (type `risque` ou `hors_ligne`) |
+| GET | `/api/devices`, `/api/devices/{id}` | fiches des capteurs, état et dernière mesure |
+| POST | `/api/devices` | créer une fiche `{id, name, zone, lat, lng}` |
+| PUT | `/api/devices/{id}` | modifier une fiche, ou `{"maintenance": true}` |
+
+Un capteur inconnu qui envoie une mesure reçoit automatiquement une fiche « à configurer ». Sans mesure
+pendant 30 s (`OFFLINE_AFTER_S`), un capteur passe « hors ligne » et une alerte est créée.
 
 ## Configuration
 

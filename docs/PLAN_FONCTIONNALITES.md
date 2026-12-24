@@ -13,11 +13,11 @@ Légende : ⬜ à faire · 🔄 en cours · ✅ terminé
 | Bloc | Jour | Fonctionnalité | Couches touchées |
 |------|------|----------------|------------------|
 | **A. Nouveaux capteurs** | J1 | ✅ Capteur de gaz MQ-2 + capteur de flamme | IoT, serveur, dashboard |
-| | J2 | 🔄 Vitesse du vent et risque de propagation | IoT, serveur, dashboard |
-| | J3 | 🔄 Écran LCD sur l'ESP32 | IoT |
-| **B. Réseau de capteurs** | J4 | ⬜ Fiche capteur (collection `devices`) | serveur, Firebase, dashboard |
-| | J5 | ⬜ Plusieurs ESP32 (zones nord, sud, est) | IoT, serveur |
-| | J6 | ⬜ Détection de capteur hors ligne | serveur, Firebase, dashboard |
+| | J2 | ✅ Vitesse du vent et risque de propagation | IoT, serveur, dashboard |
+| | J3 | ✅ Écran LCD sur l'ESP32 | IoT |
+| **B. Réseau de capteurs** | J4 | 🔄 Fiche capteur (collection `devices`) | serveur, Firebase, dashboard |
+| | J5 | 🔄 Plusieurs ESP32 (zones nord, sud, est) | IoT, serveur |
+| | J6 | 🔄 Détection de capteur hors ligne | serveur, Firebase, dashboard |
 | **C. Dashboard** | J7 | ⬜ Carte interactive de la forêt | dashboard |
 | | J8 | ⬜ Page de détail d'un capteur | dashboard, serveur |
 | | J9 | ⬜ Alerte visuelle (écran rouge) et sonore | dashboard |
@@ -112,7 +112,7 @@ flamme fait passer le risque à **élevé** avec la LED rouge et le buzzer.
 | Couche | Tâches |
 |--------|--------|
 | Firebase | Nouvelle collection `devices` : `{ id, name, zone, lat, lng, installed_at, status: "en ligne" / "hors ligne" / "maintenance", last_seen }`. |
-| Serveur | Routes `GET /api/devices`, `GET /api/devices/{id}`, `POST /api/devices`, `PUT /api/devices/{id}`. Mise à jour de `last_seen` à chaque mesure. Un capteur inconnu est créé automatiquement avec le statut « à configurer ». Script `scripts/seed_devices.py` qui crée 3 capteurs (nord, sud, est) avec de vraies coordonnées d'une forêt tunisienne (ex. Aïn Draham). |
+| Serveur | Routes `GET /api/devices`, `GET /api/devices/{id}`, `POST /api/devices`, `PUT /api/devices/{id}`. Mise à jour de `last_seen` à chaque mesure. Un capteur inconnu est créé automatiquement, avec `configured: false` (affiché « Fiche à configurer »). Script `scripts/seed_devices.py` qui crée 3 capteurs (nord, sud, est) avec de vraies coordonnées d'une forêt tunisienne (ex. Aïn Draham). |
 | Dashboard | Liste des capteurs avec leur zone et leur état. |
 
 **Terminé quand** : les 3 fiches sont visibles dans Firestore et sur le dashboard.
@@ -161,7 +161,7 @@ flamme fait passer le risque à **élevé** avec la LED rouge et le buzzer.
 | Couche | Tâches |
 |--------|--------|
 | Dashboard | Installer `react-router-dom`. Page `/capteurs/:id` : fiche (nom, zone, GPS, date d'installation, état), courbes de ce capteur seul, ses alertes, choix de la période (1 h / 24 h / 7 jours). |
-| Serveur | Paramètre `since` sur `/api/measurements`. Créer l'index Firestore demandé (`device_id` + `timestamp`, voir `FIREBASE.md`). |
+| Serveur | Paramètre `since` sur `/api/measurements`. Pour les périodes longues, relire Firestore : créer alors l'index demandé (`device_id` + `timestamp`). |
 
 **Terminé quand** : un clic sur un capteur (carte ou liste) ouvre sa page avec ses propres données.
 

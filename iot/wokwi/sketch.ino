@@ -19,6 +19,11 @@
 #include <LiquidCrystal_I2C.h>
 #include "DHTesp.h"
 
+// ---------- Identité du capteur ----------
+// Chaque ESP32 doit avoir un identifiant différent : esp32-nord, esp32-sud ou esp32-est.
+// Pour simuler un 2e ESP32 sur wokwi.com, ne changer que cette ligne.
+const char* DEVICE_ID   = "esp32-nord";
+
 // ---------- Configuration ----------
 const char* WIFI_SSID   = "Wokwi-GUEST";
 const char* WIFI_PASS   = "";
@@ -26,7 +31,6 @@ const char* MQTT_BROKER = "broker.hivemq.com";
 const int   MQTT_PORT   = 1883;
 // Doit correspondre à MQTT_TOPIC_BASE dans server/.env
 const char* TOPIC_BASE  = "forestfireguard/souhir-ayari";
-const char* DEVICE_ID   = "esp32-node-1";
 
 const unsigned long SEND_INTERVAL_MS  = 2000;
 const unsigned long SERVER_TIMEOUT_MS = 10000;  // au-delà : règles locales

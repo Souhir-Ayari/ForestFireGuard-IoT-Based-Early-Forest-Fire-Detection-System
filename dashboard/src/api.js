@@ -7,5 +7,7 @@ async function get(path) {
 }
 
 export const fetchHealth = () => get('/api/health')
-export const fetchMeasurements = (limit = 60) => get(`/api/measurements?limit=${limit}`)
+export const fetchDevices = () => get('/api/devices')
+export const fetchMeasurements = (deviceId, limit = 60) =>
+  get(`/api/measurements?limit=${limit}&device_id=${encodeURIComponent(deviceId)}`)
 export const fetchAlerts = (limit = 20) => get(`/api/alerts?limit=${limit}`)

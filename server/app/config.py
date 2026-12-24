@@ -24,6 +24,10 @@ USE_FIREBASE = _bool("USE_FIREBASE", False)
 # Chemin relatif = relatif au dossier server/
 FIREBASE_CREDENTIALS = str(BASE_DIR / os.getenv("FIREBASE_CREDENTIALS", "serviceAccountKey.json"))
 
+# --- Capteurs hors ligne ---
+OFFLINE_AFTER_S = int(os.getenv("OFFLINE_AFTER_S", "30"))  # silence maximal d'un capteur
+OFFLINE_CHECK_EVERY_S = 10
+
 # --- Modèle IA ---
 MODEL_PATH = Path(os.getenv("MODEL_PATH", str(BASE_DIR / "ml" / "model.joblib")))
 
