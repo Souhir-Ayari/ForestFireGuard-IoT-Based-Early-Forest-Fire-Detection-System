@@ -15,9 +15,9 @@ Légende : ⬜ à faire · 🔄 en cours · ✅ terminé
 | **A. Nouveaux capteurs** | J1 | ✅ Capteur de gaz MQ-2 + capteur de flamme | IoT, serveur, dashboard |
 | | J2 | ✅ Vitesse du vent et risque de propagation | IoT, serveur, dashboard |
 | | J3 | ✅ Écran LCD sur l'ESP32 | IoT |
-| **B. Réseau de capteurs** | J4 | 🔄 Fiche capteur (collection `devices`) | serveur, Firebase, dashboard |
-| | J5 | 🔄 Plusieurs ESP32 (zones nord, sud, est) | IoT, serveur |
-| | J6 | 🔄 Détection de capteur hors ligne | serveur, Firebase, dashboard |
+| **B. Réseau de capteurs** | J4 | ✅ Fiche capteur (collection `devices`) | serveur, Firebase, dashboard |
+| | J5 | ✅ Plusieurs ESP32 (zones nord, sud, est) | IoT, serveur |
+| | J6 | ✅ Détection de capteur hors ligne | serveur, Firebase, dashboard |
 | **C. Dashboard** | J7 | ⬜ Carte interactive de la forêt | dashboard |
 | | J8 | ⬜ Page de détail d'un capteur | dashboard, serveur |
 | | J9 | ⬜ Alerte visuelle (écran rouge) et sonore | dashboard |
