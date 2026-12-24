@@ -10,6 +10,7 @@ from .alerts import create_alert
 from .database import storage
 from .devices import registry
 from .history import history
+from .insights import insights
 from .models import MeasurementIn
 from .risk import evaluate
 
@@ -27,6 +28,7 @@ def process_measurement(measurement: MeasurementIn, via: str = "http") -> dict:
         data["temperature"], data["humidity"], data["smoke"], data["flame"], data["wind"]
     )
     saved = storage.save_measurement(data)
+    insights.update(saved)
     registry.seen(saved, via)
     history.add(saved)
 

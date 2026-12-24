@@ -5,12 +5,14 @@ import DeviceList from '../components/DeviceList'
 import DeviceSidebar from '../components/DeviceSidebar'
 import ForestMap from '../components/ForestMap'
 import HistoryTable from '../components/HistoryTable'
+import SpreadControls from '../components/SpreadControls'
 import usePolling from '../hooks/usePolling'
 
 export default function HomePage({ devices, alerts, names }) {
   const { data: measurements } = usePolling(() => fetchMeasurements(null, 15), 2000)
   const [selectedId, setSelectedId] = useState(null)
   const closeSidebar = useCallback(() => setSelectedId(null), [])
+  const [simulation, setSimulation] = useState(null)
   const [showAll, setShowAll] = useState(false)
   const pending = alerts.filter((a) => a.status !== 'traitée')
   const selected = devices.find((d) => d.id === selectedId)
@@ -29,7 +31,8 @@ export default function HomePage({ devices, alerts, names }) {
         </div>
         <div className={`map-layout ${selected ? 'map-layout-open' : ''}`}>
           <div>
-            <ForestMap devices={devices} selectedId={selectedId} onSelect={setSelectedId} />
+            <ForestMap devices={devices} selectedId={selectedId} onSelect={setSelectedId} simulation={simulation} />
+            <SpreadControls devices={devices} simulation={simulation} onChange={setSimulation} />
           </div>
           {selected && <DeviceSidebar device={selected} names={names} onClose={closeSidebar} />}
         </div>

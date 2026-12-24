@@ -5,26 +5,29 @@ Documentation interactive : http://localhost:8000/docs
 """
 import logging
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import config, notifications
+from . import camera, config, notifications
 from .accounts import accounts
-from .alerts import update_alert
+from .alerts import create_alert, update_alert
 from .auth import check_configuration, current_user, require_admin
 from .commands import commands
 from .database import storage
 from .devices import OfflineMonitor, registry
 from .history import history
 from .models import (
-    AccountOut, Alert, AlertStatus, AlertUpdate, CommandIn, CommandOut, DeviceIn, DeviceOut, DeviceUpdate,
-    HistoryPoint, MeasurementIn, MeasurementOut, Period, RoleUpdate, User,
-    WeatherOut,
+    AccountOut, Alert, AlertStatus, AlertUpdate, CameraResult, CommandIn, CommandOut, DeviceIn, DeviceOut, DeviceUpdate,
+    HistoryPoint, MeasurementIn, MeasurementOut, Period, RoleUpdate,
+    SpreadOut, User, WeatherOut,
 )
 from .mqtt_client import bridge
-from .risk import risk_model
+from .risk import LABELS, risk_model
 from .service import process_measurement
+from .spread import spread
 from .weather import WeatherService, compare
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -201,6 +204,58 @@ def device_weather(device_id: str):
     if current is None:
         raise HTTPException(503, "Météo pas encore disponible, nouvel essai dans une minute")
     return compare(current, device)
+
+
+@router.post("/api/devices/{device_id}/photo", response_model=CameraResult)
+async def analyse_photo(device_id: str, request: Request):
+    """Cherche du feu ou de la fumée dans une photo (corps de la requête = le fichier image)."""
+    device = registry.get(device_id)
+    if device is None:
+        raise HTTPException(404, "Capteur inconnu")
+    content = bytearray()
+    async for chunk in request.stream():
+        content += chunk
+        if len(content) > camera.MAX_BYTES:
+            raise HTTPException(413, "Photo trop lourde (8 Mo au maximum)")
+    return await run_in_threadpool(_photo_result, device, bytes(content))
+
+
+def _photo_result(device: dict, content: bytes) -> dict:
+    try:
+        result = camera.analyse(content)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    if result["level"] == 0:
+        return result
+    percent = 100 * result["probabilities"][result["label"]]
+    alert = create_alert(storage, {
+        "type": "camera",
+        "device_id": device["id"],
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "level": result["level"],
+        "label": LABELS[result["level"]],
+        "message": f"Caméra : {result['label']} sur la photo (sûr à {percent:.0f} %)",
+    }, device)
+    return {**result, "alert_id": alert["id"]}
+
+
+@router.get("/api/devices/{device_id}/spread", response_model=SpreadOut)
+def fire_spread(device_id: str, wind_from: float | None = Query(None, ge=0, le=360)):
+    """Simule la propagation d'un feu parti de ce capteur. `wind_from` : direction du vent en
+    degrés (0 = nord) ; par défaut, celle de la météo officielle."""
+    device = registry.get(device_id)
+    if device is None:
+        raise HTTPException(404, "Capteur inconnu")
+    if device["lat"] is None or device["lng"] is None:
+        raise HTTPException(404, "Ce capteur n'a pas de position GPS")
+    latest = device["last_measurement"]
+    if latest is None:
+        raise HTTPException(404, "Ce capteur n'a encore envoyé aucune mesure")
+    if wind_from is None:
+        wind_from = (weather.get(device_id) or {}).get("wind_direction")
+    if wind_from is None:
+        raise HTTPException(503, "Direction du vent inconnue : choisis-la dans la liste")
+    return spread(device, latest["wind"], wind_from, latest["humidity"], registry.all())
 
 
 @router.get("/api/users", response_model=list[AccountOut], dependencies=ADMIN_ONLY)

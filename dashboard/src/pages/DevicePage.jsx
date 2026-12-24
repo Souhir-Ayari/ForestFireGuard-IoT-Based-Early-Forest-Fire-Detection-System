@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchAlerts, fetchHistory, fetchMeasurements } from '../api'
 import AlertsList from '../components/AlertsList'
+import AnomalyPanel from '../components/AnomalyPanel'
+import CameraPanel from '../components/CameraPanel'
 import CommandPanel from '../components/CommandPanel'
+import ForecastPanel from '../components/ForecastPanel'
 import HistoryChart from '../components/HistoryChart'
 import HistoryTable from '../components/HistoryTable'
 import MeasurementsChart from '../components/MeasurementsChart'
@@ -82,6 +85,9 @@ export default function DevicePage({ devices, names }) {
         </div>
       </section>
 
+      <ForecastPanel device={device} measurements={measurements ?? []} />
+      <AnomalyPanel insight={device.insight} />
+      <CameraPanel key={`camera-${device.id}`} device={device} />
       <WeatherPanel device={device} />
       <CommandPanel key={device.id} device={device} />
 

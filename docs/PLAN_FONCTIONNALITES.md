@@ -26,8 +26,8 @@ Légende : ⬜ à faire · 🔄 en cours · ⏸️ codé, à tester plus tard ·
 | | J12 | ✅ Commandes à distance vers l'ESP32 | IoT, serveur, dashboard |
 | **E. Données externes** | J13 | ✅ Météo réelle (Open-Meteo) comparée aux capteurs | serveur, dashboard |
 | **F. Sécurité** | J14 | ✅ Authentification (Firebase Authentication) + page Administration | serveur, dashboard |
-| **G. Intelligence artificielle** | J15 | ⬜ Collecte et étiquetage de vraies données | serveur, Firebase |
-| | J16 | ⬜ Nouveau modèle IA (5 capteurs) + comparaison | serveur |
+| **G. Intelligence artificielle** | J15 | 🔄 Caméra intelligente + prédiction du risque | serveur, dashboard |
+| | J16 | 🔄 Détection d'anomalies + propagation du feu | serveur, dashboard |
 | **H. Finalisation** | J17 | ⬜ Évaluation des scénarios | tout |
 | | J18 | ⬜ Rapport, slides, répétition de la démo | — |
 
@@ -251,27 +251,17 @@ flamme fait passer le risque à **élevé** avec la LED rouge et le buzzer.
 
 ## Bloc G — Intelligence artificielle
 
-### J15 — Collecte et étiquetage de vraies données
+Le contenu de ce bloc a été changé en cours de route : quatre fonctions d'IA visibles dans le dashboard remplacent la
+collecte de données et la comparaison de modèles. Méthodes, résultats et limites : [`IA.md`](IA.md).
 
-**Objectif** : remplacer les données synthétiques par des mesures issues des simulations.
+### J15 — Caméra intelligente et prédiction
 
-| Couche | Tâches |
-|--------|--------|
-| Serveur | Script `ml/export_firestore.py` : export des `measurements` vers un CSV. Étendre le simulateur avec les 5 capteurs et des scénarios variés (journée chaude, nuit humide, début de feu, feu avec vent, fausse alerte : fumée de barbecue sans chaleur…). Chaque mesure du simulateur porte son étiquette réelle (`label`). |
-| Données | Viser au moins 2 000 mesures étiquetées, en équilibrant les 3 niveaux. |
+**Terminé quand** : une photo de feu crée une alerte, et l'IA annonce le risque élevé avant qu'il arrive
+(`8_demo_prediction.bat`).
 
-**Terminé quand** : un fichier `ml/dataset_reel.csv` existe avec les 5 capteurs et l'étiquette.
+### J16 — Détection d'anomalies et propagation du feu
 
-### J16 — Nouveau modèle IA et comparaison
-
-**Objectif** : un modèle sur 5 capteurs, évalué honnêtement.
-
-| Couche | Tâches |
-|--------|--------|
-| Serveur | Adapter `train_model.py` aux 5 entrées. Comparer **règles seules / arbre de décision / Random Forest**, avec précision, rappel, matrice de confusion, faux positifs et faux négatifs. Montrer l'importance de chaque capteur (`feature_importances_`). Sauvegarder le meilleur modèle. Mettre à jour `risk.py` (5 entrées). |
-| Rapport | Tableau comparatif et graphique de l'importance des capteurs. |
-
-**Terminé quand** : le serveur utilise le nouveau modèle et `/api/health` indique `ai_model_loaded: true`.
+**Terminé quand** : une température anormale dans Wokwi est signalée, et la carte montre un feu qui avance avec le vent.
 
 ---
 

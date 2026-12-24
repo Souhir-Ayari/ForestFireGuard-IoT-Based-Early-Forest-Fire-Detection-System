@@ -95,7 +95,7 @@ class Notifier:
         """Met l'alerte en file d'envoi. Renvoie faux si elle n'est pas à notifier."""
         if not (telegram_enabled() or email_enabled()):
             return False
-        if alert["type"] == "risque" and alert["level"] < 2:
+        if alert["type"] != "hors_ligne" and alert["level"] < 2:
             return False
         key = (alert["device_id"], alert["type"])
         now = datetime.fromisoformat(alert["timestamp"])

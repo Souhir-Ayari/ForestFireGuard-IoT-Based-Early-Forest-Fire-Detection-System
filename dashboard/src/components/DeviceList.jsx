@@ -30,6 +30,10 @@ export default function DeviceList({ devices }) {
                 {m.temperature} °C · {m.humidity} % · fumée {m.smoke} % {m.flame && '· 🔥'}
               </span>
             )}
+            {d.insight?.warning && (
+              <span className="ai-line">🔮 Risque {d.insight.warning.label} prévu dans {d.insight.warning.minutes} min</span>
+            )}
+            {d.insight?.anomaly && <span className="ai-line">🕵️ Inhabituel : {d.insight.anomaly}</span>}
             <span className="muted">
               {d.configured ? `Zone ${d.zone ?? '—'}` : 'Fiche à configurer'} · {d.id}
             </span>

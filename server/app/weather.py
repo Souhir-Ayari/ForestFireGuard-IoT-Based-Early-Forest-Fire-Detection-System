@@ -44,19 +44,21 @@ def fetch_openweathermap(lat: float, lng: float) -> dict:
         "temperature": data["main"]["temp"],
         "humidity": data["main"]["humidity"],
         "wind": round(data["wind"]["speed"] * 3.6, 1),  # m/s -> km/h
+        "wind_direction": data["wind"].get("deg"),
     }
 
 
 def fetch_open_meteo(lat: float, lng: float) -> dict:
     current = _get("https://api.open-meteo.com/v1/forecast", {
         "latitude": lat, "longitude": lng,
-        "current": "temperature_2m,relative_humidity_2m,wind_speed_10m",
+        "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m",
     })["current"]
     return {
         "source": "Open-Meteo",
         "temperature": current["temperature_2m"],
         "humidity": current["relative_humidity_2m"],
         "wind": current["wind_speed_10m"],  # déjà en km/h
+        "wind_direction": current.get("wind_direction_10m"),
     }
 
 

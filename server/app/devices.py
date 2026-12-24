@@ -15,6 +15,7 @@ from .alerts import create_alert
 from .commands import commands
 from .database import storage
 from .history import history
+from .insights import insights
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +60,7 @@ class DeviceRegistry:
             **device,
             "last_measurement": self._last_measurement.get(device["id"]),
             "last_command": commands.last(device["id"]),
+            "insight": insights.get(device["id"]) if device["status"] != OFFLINE else None,
         }
 
     def all(self) -> list[dict]:

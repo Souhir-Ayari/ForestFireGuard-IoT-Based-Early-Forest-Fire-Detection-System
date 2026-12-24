@@ -11,6 +11,7 @@ Exemples (depuis server/) :
 """
 import argparse
 import json
+import math
 import random
 import sys
 import time
@@ -32,8 +33,18 @@ SCENARIOS = {
 }
 
 
-def reading(scenario: str, device_id: str) -> dict:
-    t, h, s, flame, w = SCENARIOS[scenario]
+# Feu qui monte lentement, pour voir l'IA le prévoir : 3 min de calme, puis environ 5 min de montée
+PROGRESSIVE = "progressif"
+
+
+def progressive_fire(seconds: float) -> tuple:
+    rise = 1 / (1 + math.exp(-(seconds - 330) / 45))
+    return 26 + 28 * rise, 55 - 42 * rise, 8 + 70 * rise, rise > 0.95, 12
+
+
+def reading(scenario: str, device_id: str, seconds: float = 0) -> dict:
+    """`seconds` : temps écoulé depuis le lancement (scénario progressif)."""
+    t, h, s, flame, w = progressive_fire(seconds) if scenario == PROGRESSIVE else SCENARIOS[scenario]
     return {
         "device_id": device_id,
         "temperature": round(t + random.uniform(-1.5, 1.5), 1),
@@ -55,7 +66,7 @@ def parse_devices(text: str, default_scenario: str) -> dict[str, list[str]]:
     for item in text.split(","):
         device, _, scenario = item.strip().partition(":")
         scenario = scenario or default_scenario
-        if not device or scenario not in (*SCENARIOS, "demo"):
+        if not device or scenario not in (*SCENARIOS, "demo", PROGRESSIVE):
             raise ValueError(f"capteur ou scénario invalide : {item!r}")
         devices[device] = steps_for(scenario)
     return devices
@@ -63,7 +74,7 @@ def parse_devices(text: str, default_scenario: str) -> dict[str, list[str]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--scenario", choices=[*SCENARIOS, "demo"], default="demo")
+    parser.add_argument("--scenario", choices=[*SCENARIOS, "demo", PROGRESSIVE], default="demo")
     parser.add_argument("--count", type=int, default=10, help="mesures par scénario")
     parser.add_argument("--interval", type=float, default=2.0, help="secondes entre mesures")
     parser.add_argument("--mode", choices=["http", "mqtt"], default="http")
@@ -111,7 +122,7 @@ def main() -> None:
             scenario = steps[min(index, len(steps) - 1)]  # le dernier scénario se prolonge
             if tick % args.count == 0 and index < len(steps):
                 print(f"--- {device} : scénario {scenario} ---")
-            data = reading(scenario, device)
+            data = reading(scenario, device, tick * args.interval)
             print(data, "->", send(data))
         tick += 1
         time.sleep(args.interval)

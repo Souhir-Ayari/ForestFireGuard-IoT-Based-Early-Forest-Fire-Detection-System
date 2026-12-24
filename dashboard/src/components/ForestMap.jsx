@@ -2,6 +2,7 @@ import { Fragment, useEffect } from 'react'
 import { Circle, CircleMarker, LayersControl, MapContainer, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { isOffline } from '../format'
+import SpreadLayer from './SpreadLayer'
 
 const RISK_COLORS = ['#2b8a3e', '#f59f00', '#e03131']
 const OFFLINE_COLOR = '#868e96'
@@ -35,7 +36,7 @@ function KeepVisible({ position }) {
   return null
 }
 
-export default function ForestMap({ devices, selectedId, onSelect }) {
+export default function ForestMap({ devices, selectedId, onSelect, simulation }) {
   const selected = devices.find((d) => d.id === selectedId)
   const located = devices.filter((d) => d.lat != null && d.lng != null)
   const missing = devices.filter((d) => d.lat == null || d.lng == null)
@@ -69,6 +70,7 @@ export default function ForestMap({ devices, selectedId, onSelect }) {
         </LayersControl>
         <KeepVisible position={selected?.lat != null && selected.lng != null ? [selected.lat, selected.lng] : null} />
         <FitToDevices positions={located.map((d) => [d.lat, d.lng])} />
+        {simulation && <SpreadLayer spread={simulation.spread} minute={simulation.minute} />}
         {located.map((d) => {
           const m = d.last_measurement
           const live = m && !isOffline(d)

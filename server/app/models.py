@@ -39,7 +39,7 @@ AlertStatus = Literal["nouvelle", "vue", "traitée"]
 
 class Alert(BaseModel):
     id: str | None = None
-    type: Literal["risque", "hors_ligne"] = "risque"
+    type: Literal["risque", "hors_ligne", "camera"] = "risque"
     device_id: str
     timestamp: str
     level: int | None = None  # vide pour une alerte « hors ligne »
@@ -113,12 +113,37 @@ class DeviceUpdate(BaseModel):
     )
 
 
+class ForecastPoint(BaseModel):
+    minutes: int  # dans combien de minutes
+    temperature: float
+    humidity: float
+    smoke: float
+    level: int
+    label: str
+
+
+class ForecastWarning(BaseModel):
+    level: int
+    label: str
+    minutes: int
+
+
+class Insight(BaseModel):
+    """Analyses de l'IA (voir insights.py)."""
+
+    forecast: list[ForecastPoint]  # vide : moins de 2 minutes de mesures
+    warning: ForecastWarning | None  # risque plus élevé prévu
+    anomaly: str | None  # explication d'un comportement inhabituel
+    learning_percent: int  # 100 : le comportement normal du capteur est appris
+
+
 class DeviceOut(DeviceIn):
     status: Literal["en ligne", "hors ligne", "maintenance"]
     configured: bool  # faux : fiche créée automatiquement, à compléter
     last_seen: str | None = None
     last_measurement: MeasurementOut | None = None
     last_command: CommandOut | None = None
+    insight: Insight | None = None  # vide si le capteur est hors ligne
 
 
 Period = Literal["1h", "24h", "7d"]
@@ -142,6 +167,7 @@ class WeatherOut(BaseModel):
     temperature: float
     humidity: float
     wind: float  # km/h
+    wind_direction: float | None = None  # degrés, d'où vient le vent (0 = nord)
     temperature_gap: float | None  # capteur - météo ; vide si le capteur est hors ligne
     abnormal_heat: bool
 
@@ -163,3 +189,32 @@ class AccountOut(BaseModel):
 
 class RoleUpdate(BaseModel):
     role: Role | None
+
+
+class CameraResult(BaseModel):
+    label: Literal["normal", "fumée", "feu"]
+    level: int
+    probabilities: dict[str, float]
+    alert_id: str | None = None
+
+
+class SpreadReached(BaseModel):
+    id: str
+    name: str
+    minutes: int
+
+
+class SpreadOut(BaseModel):
+    """Propagation simulée d'un feu (voir spread.py)."""
+
+    lat: float
+    lng: float
+    wind: float
+    wind_from: float
+    humidity: float
+    minutes: int
+    cell_lat: float
+    cell_lng: float
+    cell_ha: float
+    cells: list[tuple[int, int, float]]
+    reached: list[SpreadReached]

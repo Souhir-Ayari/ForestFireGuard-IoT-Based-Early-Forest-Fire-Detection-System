@@ -13,6 +13,7 @@ server/.local_key
 
 # Modèle et dataset générés (python ml/train_model.py)
 server/ml/model.joblib
+server/ml/forecast.joblib
 server/ml/dataset.csv
 
 # Node

@@ -47,3 +47,9 @@ export const updateDevice = (deviceId, changes) =>
   send('PUT', `/api/devices/${encodeURIComponent(deviceId)}`, changes)
 export const fetchAccounts = () => get('/api/users')
 export const updateRole = (uid, role) => send('PUT', `/api/users/${encodeURIComponent(uid)}/role`, { role })
+export const analysePhoto = (deviceId, file) =>
+  request(`/api/devices/${encodeURIComponent(deviceId)}/photo`, {
+    method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file,
+  })
+export const fetchSpread = (deviceId, windFrom) =>
+  get(`/api/devices/${encodeURIComponent(deviceId)}/spread`, windFrom === '' ? {} : { wind_from: windFrom })

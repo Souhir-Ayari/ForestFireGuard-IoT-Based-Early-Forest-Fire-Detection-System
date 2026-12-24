@@ -48,8 +48,10 @@ EMAIL_TO = os.getenv("EMAIL_TO", "").strip()
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "465"))
 
-# --- Modèle IA ---
+# --- Modèles IA ---
 MODEL_PATH = Path(os.getenv("MODEL_PATH", str(BASE_DIR / "ml" / "model.joblib")))
+FORECAST_MODEL_PATH = BASE_DIR / "ml" / "forecast.joblib"
+CAMERA_MODEL_PATH = BASE_DIR / "ml" / "camera.onnx"
 
 # --- CORS (dashboard React) ---
 CORS_ORIGINS = os.getenv(
